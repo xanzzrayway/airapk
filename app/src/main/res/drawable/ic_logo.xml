@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="@color/wine_container"
+        android:pathData="M30,0h36a30,30 0 0 1 30,30v36a30,30 0 0 1 -30,30h-36a30,30 0 0 1 -30,-30v-36a30,30 0 0 1 30,-30z" />
+    <group
+        android:scaleX="2.2"
+        android:scaleY="2.2"
+        android:translateX="21.6"
+        android:translateY="21.6">
+        <path
+            android:pathData="M3,15c3,-1 4,-5 8,-5s4,4 10,3M5,19c2,-0.5 3,-3 6,-3s3,2 8,2"
+            android:strokeColor="@color/wine"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
