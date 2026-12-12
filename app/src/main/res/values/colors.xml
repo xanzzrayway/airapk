@@ -1,6 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="wine">#7C293F</color>
-    <color name="wine_container">#FFD9DE</color>
-    <color name="cream">#FFF8F2</color>
+    <color name="m_primary">#7c293f</color>
+    <color name="m_on_primary">#fff8f2</color>
+    <color name="m_primary_container">#ffd9de</color>
+    <color name="m_on_primary_container">#3f0016</color>
+    <color name="m_secondary">#745757</color>
+    <color name="m_on_secondary">#ffffff</color>
+    <color name="m_secondary_container">#ffdad8</color>
+    <color name="m_on_secondary_container">#2a1616</color>
+    <color name="m_tertiary">#7e5630</color>
+    <color name="m_on_tertiary">#ffffff</color>
+    <color name="m_tertiary_container">#ffdcc0</color>
+    <color name="m_on_tertiary_container">#2d1600</color>
+    <color name="m_error">#ba1a1a</color>
+    <color name="m_on_error">#ffffff</color>
+    <color name="m_error_container">#ffdad6</color>
+    <color name="m_on_error_container">#410002</color>
+    <color name="m_surface">#fff8f2</color>
+    <color name="m_on_surface">#201b10</color>
+    <color name="m_surface_variant">#f1e0c5</color>
+    <color name="m_on_surface_variant">#504531</color>
+    <color name="m_sc_lowest">#ffffff</color>
+    <color name="m_sc_low">#fff2e0</color>
+    <color name="m_sc">#f9ecda</color>
+    <color name="m_sc_high">#f3e7d5</color>
+    <color name="m_sc_highest">#ede1cf</color>
+    <color name="m_outline">#82755f</color>
+    <color name="m_outline_variant">#d4c5aa</color>
+    <color name="m_inverse_surface">#363024</color>
+    <color name="m_inverse_on_surface">#fcefdd</color>
+    <color name="m_inverse_primary">#ffb2bf</color>
 </resources>

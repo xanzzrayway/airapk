@@ -12,7 +12,7 @@
         android:translateY="-1.6">
         <path
             android:pathData="M3,15c3,-1 4,-5 8,-5s4,4 10,3M5,19c2,-0.5 3,-3 6,-3s3,2 8,2"
-            android:strokeColor="@color/cream"
+            android:strokeColor="@color/ic_fg"
             android:strokeWidth="2.2"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />

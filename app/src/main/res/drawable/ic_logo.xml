@@ -5,7 +5,7 @@
     android:viewportWidth="96"
     android:viewportHeight="96">
     <path
-        android:fillColor="@color/wine_container"
+        android:fillColor="?attr/colorPrimaryContainer"
         android:pathData="M30,0h36a30,30 0 0 1 30,30v36a30,30 0 0 1 -30,30h-36a30,30 0 0 1 -30,-30v-36a30,30 0 0 1 30,-30z" />
     <group
         android:scaleX="2.2"
@@ -14,7 +14,7 @@
         android:translateY="21.6">
         <path
             android:pathData="M3,15c3,-1 4,-5 8,-5s4,4 10,3M5,19c2,-0.5 3,-3 6,-3s3,2 8,2"
-            android:strokeColor="@color/wine"
+            android:strokeColor="?attr/colorPrimary"
             android:strokeWidth="2.2"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />

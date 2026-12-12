@@ -1,0 +1,122 @@
+package my.id.airlva;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    private List<Msg> items = new ArrayList<>();
+
+    void set(List<Msg> m) {
+        items = m;
+        notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemViewType(int pos) {
+        return "u".equals(items.get(pos).role) ? 0 : 1;
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    @NonNull
+    @Override
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup p, int type) {
+        LayoutInflater in = LayoutInflater.from(p.getContext());
+        if (type == 0) return new UserVH(in.inflate(R.layout.item_msg_user, p, false));
+        return new AiVH(in.inflate(R.layout.item_msg_ai, p, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int pos) {
+        Msg m = items.get(pos);
+        if (h instanceof UserVH) ((UserVH) h).txt.setText(m.text);
+        else ((AiVH) h).bind(m);
+    }
+
+    static final class UserVH extends RecyclerView.ViewHolder {
+        final TextView txt;
+
+        UserVH(View v) {
+            super(v);
+            txt = v.findViewById(R.id.txt);
+        }
+    }
+
+    static final class AiVH extends RecyclerView.ViewHolder {
+        final View loader, taskCard, artCard;
+        final TextView taskTxt, body, artTitle, artSub;
+
+        AiVH(View v) {
+            super(v);
+            loader = v.findViewById(R.id.loader);
+            taskCard = v.findViewById(R.id.taskCard);
+            artCard = v.findViewById(R.id.artCard);
+            taskTxt = v.findViewById(R.id.taskTxt);
+            body = v.findViewById(R.id.body);
+            artTitle = v.findViewById(R.id.artTitle);
+            artSub = v.findViewById(R.id.artSub);
+        }
+
+        void bind(final Msg m) {
+            Context ctx = itemView.getContext();
+            loader.setVisibility(m.live && m.text.isEmpty() ? View.VISIBLE : View.GONE);
+            taskCard.setVisibility(View.GONE);
+            artCard.setVisibility(View.GONE);
+            body.setTextColor(m.err ? Ui.attr(ctx, androidx.appcompat.R.attr.colorError)
+                    : Ui.attr(ctx, com.google.android.material.R.attr.colorOnSurface));
+            if ("chat".equals(m.mode) || m.err) {
+                body.setText(m.text);
+                body.setVisibility(m.text.isEmpty() ? View.GONE : View.VISIBLE);
+                return;
+            }
+            Fmt.Parsed pr = Fmt.parse(m.text);
+            int n = pr.tasks.size();
+            if (n > 0) {
+                int done = !m.live ? n : (!pr.has ? Math.max(0, n - 1) : Math.min(n - 1, (int) Math.floor(pr.hasil.length() / 2500.0 * n)));
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < n; i++) {
+                    if (i > 0) sb.append('\n');
+                    String mark = i < done ? "\u2713  " : (i == done && m.live ? "\u25CF  " : "\u25CB  ");
+                    sb.append(mark).append(pr.tasks.get(i));
+                }
+                taskTxt.setText(sb.toString());
+                taskCard.setVisibility(View.VISIBLE);
+            }
+            String plain = Fmt.plain(pr.hasil);
+            body.setText(plain);
+            body.setVisibility(plain.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!m.live) {
+                final Fmt.Code c = Fmt.best(pr.hasil);
+                if (!c.body.isEmpty()) {
+                    final String title = Fmt.artTitle(m.mode, c);
+                    artTitle.setText(title);
+                    artSub.setText("Artefak \u00B7 " + (c.lang.isEmpty() ? "kode" : c.lang));
+                    artCard.setVisibility(View.VISIBLE);
+                    artCard.setOnClickListener(v -> {
+                        Hold.title = title;
+                        Hold.lang = c.lang;
+                        Hold.code = c.body;
+                        Hold.desc = "";
+                        Hold.codeId = 0;
+                        Hold.runnable = Fmt.runnable(c.lang, c.body);
+                        v.getContext().startActivity(new Intent(v.getContext(), ArtifactActivity.class));
+                    });
+                }
+            }
+        }
+    }
+}

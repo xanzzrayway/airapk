@@ -2,10 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -15,17 +14,13 @@
         android:theme="@style/Theme.AirLva">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
-
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
             <!-- kembali dari login Google: airlva://auth -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -34,5 +29,11 @@
                 <data android:scheme="airlva" android:host="auth" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".PlanActivity" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".GlobalActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".KodeActivity" android:exported="false" />
+        <activity android:name=".ArtifactActivity" android:exported="false" />
     </application>
 </manifest>

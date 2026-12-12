@@ -1,185 +1,504 @@
 package my.id.airlva;
 
-import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.net.Uri;
-import android.os.Bundle;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.Window;
-import android.webkit.JavascriptInterface;
-import android.webkit.PermissionRequest;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.os.SystemClock;
 
-public class MainActivity extends Activity {
-    private static final String HOME = "https://airlva.my.id/";
-    private static final int REQ_FILE = 11;
-    private static final int REQ_AUDIO = 12;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.widget.Toolbar;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
-    private WebView web;
-    private ValueCallback<Uri[]> fileCb;
-    private PermissionRequest pendingPerm;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends AppCompatActivity {
+    private DrawerLayout drawer;
+    private Toolbar toolbar;
+    private Button btnCredits;
+    private RecyclerView list, plist;
+    private View welcome, modeBox, composer, fabSend;
+    private EditText etMsg;
+    private TextView avatar, pName, pPlan;
+
+    private final List<Project> projects = new ArrayList<>();
+    private int cur = -1;
+    private boolean streaming = false;
+    private ChatAdapter chat;
+    private ProjAdapter padapter;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#FFF8F2"));
-        setContentView(web);
-
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " AirLvaApp/1.0");
-
-        web.addJavascriptInterface(new Bridge(), "AirLvaApp");
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (!r.isForMainFrame()) return false;
-                Uri u = r.getUrl();
-                String sc = u.getScheme();
-                if ("airlva".equals(sc)) { handleAuth(u); return true; }
-                String h = u.getHost();
-                if (h != null && (h.equals("airlva.my.id") || h.endsWith(".airlva.my.id") || h.equals("airlva.pages.dev"))) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
-                return true;
-            }
-        });
-
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb;
-                try {
-                    startActivityForResult(p.createIntent(), REQ_FILE);
-                } catch (Exception e) {
-                    fileCb = null;
-                    return false;
-                }
-                return true;
-            }
-
-            @Override
-            public void onPermissionRequest(final PermissionRequest req) {
-                runOnUiThread(() -> {
-                    boolean audio = false;
-                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
-                    if (!audio) { req.deny(); return; }
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                    } else {
-                        pendingPerm = req;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
-                    }
-                });
-            }
-        });
-
-        Uri d = getIntent() != null ? getIntent().getData() : null;
-        if (b != null) web.restoreState(b);
-        else if (d != null && "airlva".equals(d.getScheme())) handleAuth(d);
-        else web.loadUrl(HOME);
-    }
-
-    // hasil login Google: airlva://auth#access_token=... dimuat ke situs supaya sesi terbaca
-    private void handleAuth(Uri u) {
-        String f = u.getEncodedFragment();
-        web.loadUrl(HOME + "?app=login" + (f != null ? "#" + f : ""));
-    }
-
-    @Override
-    protected void onNewIntent(Intent i) {
-        super.onNewIntent(i);
-        setIntent(i);
-        Uri d = i.getData();
-        if (d != null && "airlva".equals(d.getScheme())) handleAuth(d);
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle o) {
-        super.onSaveInstanceState(o);
-        web.saveState(o);
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        if (req == REQ_FILE && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-            fileCb = null;
+        Api.init(this);
+        if (!Api.loggedIn()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
             return;
         }
-        super.onActivityResult(req, res, data);
+        setContentView(R.layout.activity_main);
+        drawer = findViewById(R.id.drawer);
+        toolbar = findViewById(R.id.toolbar);
+        btnCredits = findViewById(R.id.btnCredits);
+        list = findViewById(R.id.list);
+        plist = findViewById(R.id.plist);
+        welcome = findViewById(R.id.welcome);
+        modeBox = findViewById(R.id.modeBox);
+        composer = findViewById(R.id.composer);
+        fabSend = findViewById(R.id.fabSend);
+        etMsg = findViewById(R.id.etMsg);
+        avatar = findViewById(R.id.avatar);
+        pName = findViewById(R.id.pName);
+        pPlan = findViewById(R.id.pPlan);
+
+        toolbar.setNavigationOnClickListener(v -> drawer.openDrawer(Gravity.START));
+        chat = new ChatAdapter();
+        LinearLayoutManager lm = new LinearLayoutManager(this);
+        list.setLayoutManager(lm);
+        list.setAdapter(chat);
+        padapter = new ProjAdapter();
+        plist.setLayoutManager(new LinearLayoutManager(this));
+        plist.setAdapter(padapter);
+
+        View.OnClickListener newProj = v -> newProject();
+        findViewById(R.id.btnNew).setOnClickListener(newProj);
+        findViewById(R.id.btnNewWelcome).setOnClickListener(newProj);
+        findViewById(R.id.btnGlobal).setOnClickListener(v -> {
+            drawer.closeDrawers();
+            startActivity(new Intent(this, GlobalActivity.class));
+        });
+        findViewById(R.id.btnKode).setOnClickListener(v -> {
+            drawer.closeDrawers();
+            startActivity(new Intent(this, KodeActivity.class));
+        });
+        findViewById(R.id.modeWebsite).setOnClickListener(v -> setMode("Buat Website"));
+        findViewById(R.id.modeChat).setOnClickListener(v -> setMode("Chat Santai"));
+        findViewById(R.id.modeCode).setOnClickListener(v -> setMode("Buat kode"));
+        fabSend.setOnClickListener(v -> send());
+        View.OnClickListener prof = v -> showProfile();
+        findViewById(R.id.profileRow).setOnClickListener(prof);
+        btnCredits.setOnClickListener(prof);
+
+        paintProfile();
+        updateView();
+        loadProjects();
     }
 
-    @Override
-    public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
-        if (req == REQ_AUDIO && pendingPerm != null) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            } else {
-                pendingPerm.deny();
+    // ---------- profil & kredit ----------
+    private void paintProfile() {
+        btnCredits.setText(Fmt.num(Api.profile.optLong("credits", 0)));
+        avatar.setText(Fmt.initial(Api.name));
+        pName.setText(Api.name.isEmpty() ? "Pengguna" : Api.name);
+        pPlan.setText("Plan " + ("pro".equals(Api.profile.optString("plan")) ? "Pro" : "Free"));
+    }
+
+    private void showProfile() {
+        final BottomSheetDialog d = new BottomSheetDialog(this);
+        View v = LayoutInflater.from(this).inflate(R.layout.sheet_profile, null, false);
+        ((TextView) v.findViewById(R.id.avatar)).setText(Fmt.initial(Api.name));
+        ((TextView) v.findViewById(R.id.name)).setText(Api.name);
+        ((TextView) v.findViewById(R.id.email)).setText(Api.email);
+        ((TextView) v.findViewById(R.id.plan)).setText("pro".equals(Api.profile.optString("plan")) ? "Pro" : "Free");
+        ((TextView) v.findViewById(R.id.credits)).setText(Fmt.num(Api.profile.optLong("credits", 0)));
+
+        MaterialButtonToggleGroup g = v.findViewById(R.id.themeGroup);
+        int nm = Api.nightMode();
+        g.check(nm == AppCompatDelegate.MODE_NIGHT_NO ? R.id.themeLight : nm == AppCompatDelegate.MODE_NIGHT_YES ? R.id.themeDark : R.id.themeSys);
+        g.addOnButtonCheckedListener((grp, id, checked) -> {
+            if (!checked) return;
+            int mode = id == R.id.themeLight ? AppCompatDelegate.MODE_NIGHT_NO
+                    : id == R.id.themeDark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+            if (mode == Api.nightMode()) return;
+            Api.setNight(mode);
+            AppCompatDelegate.setDefaultNightMode(mode);
+        });
+        v.findViewById(R.id.btnPlan).setOnClickListener(x -> {
+            d.dismiss();
+            changePlan();
+        });
+        v.findViewById(R.id.btnLogout).setOnClickListener(x -> {
+            d.dismiss();
+            Api.logout();
+            Intent i = new Intent(this, LoginActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+            finish();
+        });
+        d.setContentView(v);
+        d.show();
+    }
+
+    private void changePlan() {
+        final int[] sel = {"pro".equals(Api.profile.optString("plan")) ? 1 : 0};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Ganti plan")
+                .setSingleChoiceItems(new String[]{"Free", "Pro"}, sel[0], (dlg, which) -> sel[0] = which)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Simpan", (dlg, w) -> {
+                    final String p = sel[0] == 1 ? "pro" : "free";
+                    Bg.run(() -> {
+                        Api.rpc("set_plan", "{\"p_plan\":\"" + p + "\"}");
+                        Api.ensureProfile(null);
+                        return true;
+                    }, ok -> {
+                        paintProfile();
+                        Ui.toast(this, "Plan diganti");
+                    }, e -> Ui.toast(this, "Gagal mengganti plan"));
+                })
+                .show();
+    }
+
+    // ---------- project ----------
+    private Project curProject() {
+        return cur >= 0 && cur < projects.size() ? projects.get(cur) : null;
+    }
+
+    private void loadProjects() {
+        Bg.run(() -> Api.list("projects?select=id,name,mode&order=created_at.asc"), arr -> {
+            projects.clear();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                String mode = o.isNull("mode") ? null : o.optString("mode", null);
+                projects.add(new Project(o.optString("id"), o.optString("name"), mode));
             }
-            pendingPerm = null;
-        }
+            padapter.notifyDataSetChanged();
+            if (!projects.isEmpty()) select(projects.size() - 1);
+            else updateView();
+        }, e -> handleErr(e));
     }
 
-    // tombol kembali: tutup panel/viewer yang terbuka dulu, baru keluar
-    @Override
-    public void onBackPressed() {
-        String js = "(function(){var o=document.querySelector('.ov.on');if(o){o.click();return true}"
-                + "var v=document.querySelectorAll('.art-view.on');if(v.length){var b=v[v.length-1].querySelector('.avh .ib');if(b){b.click();return true}}"
-                + "return false})()";
-        web.evaluateJavascript(js, val -> {
-            if ("true".equals(val)) return;
-            moveTaskToBack(true);
+    private void handleErr(Exception e) {
+        if (e instanceof ApiEx && ((ApiEx) e).code == 401) {
+            Api.logout();
+            Intent i = new Intent(this, LoginActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+            finish();
+            return;
+        }
+        Ui.toast(this, e.getMessage() == null ? "Terjadi kesalahan" : e.getMessage());
+    }
+
+    private void select(int i) {
+        if (streaming) {
+            Ui.toast(this, "Tunggu jawaban selesai dulu");
+            return;
+        }
+        cur = i;
+        padapter.notifyDataSetChanged();
+        final Project p = projects.get(i);
+        chat.set(p.msgs);
+        if (!p.loaded) {
+            Bg.run(() -> Api.list("messages?select=role,content,mode,err&project_id=eq." + p.id + "&order=id.asc&limit=500"), arr -> {
+                p.msgs.clear();
+                for (int k = 0; k < arr.length(); k++) {
+                    JSONObject o = arr.optJSONObject(k);
+                    if (o == null) continue;
+                    Msg m = new Msg(o.optString("role"), o.optString("content"), o.isNull("mode") ? null : o.optString("mode", null));
+                    m.err = o.optBoolean("err", false);
+                    p.msgs.add(m);
+                }
+                p.loaded = true;
+                if (curProject() == p) {
+                    chat.set(p.msgs);
+                    updateView();
+                    scrollEnd();
+                }
+            }, e -> handleErr(e));
+        }
+        updateView();
+        scrollEnd();
+    }
+
+    private void updateView() {
+        Project p = curProject();
+        welcome.setVisibility(p == null ? View.VISIBLE : View.GONE);
+        boolean needMode = p != null && p.mode == null && p.msgs.isEmpty();
+        modeBox.setVisibility(needMode ? View.VISIBLE : View.GONE);
+        boolean chatOn = p != null && !needMode;
+        list.setVisibility(chatOn ? View.VISIBLE : View.GONE);
+        composer.setVisibility(chatOn ? View.VISIBLE : View.GONE);
+        toolbar.setTitle(p == null ? "AirLva" : p.name);
+        toolbar.setSubtitle(p == null || p.mode == null ? null : p.mode);
+    }
+
+    private void scrollEnd() {
+        if (chat.getItemCount() > 0) list.scrollToPosition(chat.getItemCount() - 1);
+    }
+
+    private void newProject() {
+        drawer.closeDrawers();
+        View v = LayoutInflater.from(this).inflate(R.layout.dialog_input, null, false);
+        final EditText et = v.findViewById(R.id.et);
+        et.setHint("Nama project");
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Project baru")
+                .setView(v)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Buat", (d, w) -> {
+                    String n = et.getText().toString().trim();
+                    final String name = n.isEmpty() ? "Project " + (projects.size() + 1) : n;
+                    Bg.run(() -> {
+                        JSONObject o = new JSONObject();
+                        o.put("name", name);
+                        JSONArray a = new JSONArray(Api.req("POST", "projects?select=id,name,mode", o.toString(), "return=representation"));
+                        return a.getJSONObject(0);
+                    }, o -> {
+                        projects.add(new Project(o.optString("id"), o.optString("name"), null));
+                        select(projects.size() - 1);
+                    }, e -> handleErr(e));
+                })
+                .show();
+    }
+
+    private void upsertProject(final Project p) {
+        Bg.run(() -> {
+            JSONObject o = new JSONObject();
+            o.put("id", p.id);
+            o.put("name", p.name);
+            o.put("mode", p.mode == null ? JSONObject.NULL : p.mode);
+            Api.req("POST", "projects?on_conflict=id", o.toString(), "resolution=merge-duplicates,return=minimal");
+            return true;
+        }, ok -> { }, e -> handleErr(e));
+    }
+
+    private void setMode(String label) {
+        Project p = curProject();
+        if (p == null) return;
+        p.mode = label;
+        upsertProject(p);
+        updateView();
+        etMsg.requestFocus();
+    }
+
+    private void projectActions(final int i) {
+        final Project p = projects.get(i);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(p.name)
+                .setItems(new String[]{"Ganti nama", "Hapus"}, (d, which) -> {
+                    if (which == 0) rename(p);
+                    else confirmDelete(i);
+                })
+                .show();
+    }
+
+    private void rename(final Project p) {
+        View v = LayoutInflater.from(this).inflate(R.layout.dialog_input, null, false);
+        final EditText et = v.findViewById(R.id.et);
+        et.setText(p.name);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Ganti nama")
+                .setView(v)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Simpan", (d, w) -> {
+                    String n = et.getText().toString().trim();
+                    if (n.isEmpty()) return;
+                    p.name = n;
+                    upsertProject(p);
+                    padapter.notifyDataSetChanged();
+                    updateView();
+                })
+                .show();
+    }
+
+    private void confirmDelete(final int i) {
+        final Project p = projects.get(i);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Hapus project?")
+                .setMessage("\"" + p.name + "\" dan semua pesannya akan dihapus.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Hapus", (d, w) -> {
+                    if (streaming) {
+                        Ui.toast(this, "Tunggu jawaban selesai dulu");
+                        return;
+                    }
+                    Bg.run(() -> {
+                        Api.req("DELETE", "projects?id=eq." + p.id, null, null);
+                        return true;
+                    }, ok -> {
+                        projects.remove(p);
+                        cur = projects.isEmpty() ? -1 : projects.size() - 1;
+                        padapter.notifyDataSetChanged();
+                        if (cur >= 0) select(cur);
+                        else {
+                            chat.set(new ArrayList<Msg>());
+                            updateView();
+                        }
+                    }, e -> handleErr(e));
+                })
+                .show();
+    }
+
+    // ---------- kirim pesan ----------
+    private void saveMsg(final Project p, final Msg m) {
+        Bg.run(() -> {
+            JSONObject o = new JSONObject();
+            o.put("project_id", p.id);
+            o.put("role", m.role);
+            o.put("content", m.text);
+            o.put("mode", m.mode == null ? JSONObject.NULL : m.mode);
+            o.put("err", m.err);
+            Api.req("POST", "messages", o.toString(), "return=minimal");
+            return true;
+        }, ok -> { }, null);
+    }
+
+    private void send() {
+        if (streaming) return;
+        final Project p = curProject();
+        if (p == null || p.mode == null) return;
+        final String t = etMsg.getText().toString().trim();
+        if (t.isEmpty()) return;
+        if (Api.profile.optLong("credits", 0) <= 0) {
+            Ui.toast(this, "Kredit habis. Tunggu kredit harian atau ganti plan.");
+            return;
+        }
+        etMsg.setText("");
+        final String key = p.key();
+        Msg u = new Msg("u", t, null);
+        p.msgs.add(u);
+        saveMsg(p, u);
+        final Msg a = new Msg("a", "", key);
+        a.live = true;
+        p.msgs.add(a);
+        chat.notifyItemRangeInserted(p.msgs.size() - 2, 2);
+        scrollEnd();
+        streaming = true;
+        fabSend.setEnabled(false);
+
+        final JSONArray arr = new JSONArray();
+        try {
+            for (Msg m : p.msgs) {
+                if (m == a || m.err || m.text.isEmpty()) continue;
+                JSONObject o = new JSONObject();
+                o.put("r", m.role);
+                o.put("t", m.text);
+                arr.put(o);
+            }
+        } catch (Exception ignored) { }
+
+        final StringBuilder buf = new StringBuilder();
+        final long[] last = {0};
+        Bg.EX.execute(() -> {
+            Exception fail = null;
+            try {
+                Api.chat(key, arr, new Api.StreamCb() {
+                    @Override
+                    public void text(String s) {
+                        buf.append(s);
+                        long now = SystemClock.uptimeMillis();
+                        if (now - last[0] > 70) {
+                            last[0] = now;
+                            final String snap = buf.toString();
+                            Bg.UI.post(() -> {
+                                a.text = snap;
+                                chat.notifyItemChanged(p.msgs.indexOf(a));
+                                if (curProject() == p) scrollEnd();
+                            });
+                        }
+                    }
+
+                    @Override
+                    public void meta(final JSONObject m) {
+                        Bg.UI.post(() -> {
+                            try {
+                                Api.profile.put("credits", m.optLong("credits", 0));
+                            } catch (Exception ignored) { }
+                            paintProfile();
+                            if (m.optBoolean("cut", false)) Ui.toast(MainActivity.this, "Kredit habis, jawaban terpotong");
+                        });
+                    }
+                });
+            } catch (Exception e) {
+                fail = e;
+            }
+            final Exception err = fail;
+            final String finalText = buf.toString();
+            Bg.UI.post(() -> {
+                a.live = false;
+                if (err != null && finalText.isEmpty()) {
+                    a.err = true;
+                    a.text = err.getMessage() == null ? "Gagal terhubung ke server." : err.getMessage();
+                } else {
+                    a.text = finalText;
+                }
+                streaming = false;
+                fabSend.setEnabled(true);
+                int idx = p.msgs.indexOf(a);
+                if (idx >= 0) chat.notifyItemChanged(idx);
+                if (curProject() == p) scrollEnd();
+                saveMsg(p, a);
+                if (err instanceof ApiEx && ((ApiEx) err).code == 401) handleErr(err);
+            });
         });
     }
 
     @Override
-    protected void onDestroy() {
-        if (web != null) { web.removeJavascriptInterface("AirLvaApp"); web.destroy(); }
-        super.onDestroy();
+    public void onBackPressed() {
+        if (drawer.isDrawerOpen(Gravity.START)) drawer.closeDrawers();
+        else super.onBackPressed();
     }
 
-    private class Bridge {
-        // buka URL login Supabase/Google di browser (hanya https ke *.supabase.co)
-        @JavascriptInterface
-        public void openAuth(String url) {
-            try {
-                Uri u = Uri.parse(url);
-                String h = u.getHost();
-                if (!"https".equals(u.getScheme()) || h == null || !h.endsWith(".supabase.co")) return;
-                runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_VIEW, u)));
-            } catch (Exception ignored) { }
+    // ---------- daftar project di drawer ----------
+    private final class ProjAdapter extends RecyclerView.Adapter<ProjAdapter.VH> {
+        final class VH extends RecyclerView.ViewHolder {
+            final MaterialCardView card;
+            final TextView name;
+
+            VH(View v) {
+                super(v);
+                card = v.findViewById(R.id.card);
+                name = v.findViewById(R.id.name);
+            }
         }
 
-        // samakan warna status bar & navigation bar dengan tema situs
-        @JavascriptInterface
-        public void setBars(final String color, final boolean dark) {
-            runOnUiThread(() -> {
-                try {
-                    int c = Color.parseColor(color);
-                    Window w = getWindow();
-                    w.setStatusBarColor(c);
-                    w.setNavigationBarColor(c);
-                    web.setBackgroundColor(c);
-                    int f = w.getDecorView().getSystemUiVisibility();
-                    if (dark) f &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-                    else f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    w.getDecorView().setSystemUiVisibility(f);
-                } catch (Exception ignored) { }
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            return new VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_project, p, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int pos) {
+            Project p = projects.get(pos);
+            h.name.setText(p.name);
+            h.card.setCardBackgroundColor(pos == cur
+                    ? Ui.attr(MainActivity.this, com.google.android.material.R.attr.colorSecondaryContainer)
+                    : Color.TRANSPARENT);
+            final int i = pos;
+            h.card.setOnClickListener(v -> {
+                drawer.closeDrawers();
+                select(i);
             });
+            h.card.setOnLongClickListener(v -> {
+                projectActions(i);
+                return true;
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return projects.size();
         }
     }
 }
