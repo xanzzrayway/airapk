@@ -284,6 +284,10 @@ public class GlobalActivity extends AppCompatActivity {
             h.bubble.setCardBackgroundColor(Ui.attr(GlobalActivity.this, mine
                     ? com.google.android.material.R.attr.colorPrimaryContainer
                     : com.google.android.material.R.attr.colorSurfaceContainerHigh));
+            float big = 20 * getResources().getDisplayMetrics().density, small = 6 * getResources().getDisplayMetrics().density;
+            h.bubble.setShapeAppearanceModel(h.bubble.getShapeAppearanceModel().toBuilder()
+                    .setTopLeftCornerSize(big).setTopRightCornerSize(big)
+                    .setBottomLeftCornerSize(mine ? big : small).setBottomRightCornerSize(mine ? small : big).build());
             int tc = Ui.attr(GlobalActivity.this, mine
                     ? com.google.android.material.R.attr.colorOnPrimaryContainer
                     : com.google.android.material.R.attr.colorOnSurface);

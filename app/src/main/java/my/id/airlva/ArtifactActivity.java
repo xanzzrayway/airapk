@@ -10,7 +10,6 @@ import android.webkit.WebView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -29,9 +28,12 @@ public class ArtifactActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.activity_artifact);
-        Toolbar tb = findViewById(R.id.toolbar);
-        tb.setTitle(Hold.title);
-        tb.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.topTitle)).setText(Hold.title);
+        MaterialButton back = findViewById(R.id.btnMenu);
+        back.setIcon(getDrawable(R.drawable.ic_back));
+        back.setOnClickListener(v -> finish());
+        findViewById(R.id.btnCredits).setVisibility(View.GONE);
+        findViewById(R.id.btnCopy).setVisibility(View.VISIBLE);
 
         web = findViewById(R.id.web);
         codeScroll = findViewById(R.id.codeScroll);

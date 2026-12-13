@@ -33,5 +33,8 @@
         <item name="colorSurfaceInverse">@color/m_inverse_surface</item>
         <item name="colorOnSurfaceInverse">@color/m_inverse_on_surface</item>
         <item name="colorPrimaryInverse">@color/m_inverse_primary</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
     </style>
 </resources>

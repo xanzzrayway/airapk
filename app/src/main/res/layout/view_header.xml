@@ -13,8 +13,8 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnMenu"
         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:contentDescription="Menu"
         android:insetTop="0dp"
         android:insetBottom="0dp"
@@ -29,20 +29,18 @@
         android:id="@+id/brand"
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:layout_marginStart="12dp"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
         app:cardCornerRadius="22dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="4dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="4dp">
+            android:paddingStart="5dp"
+            android:paddingEnd="16dp">
 
             <ImageView
                 android:layout_width="34dp"
@@ -54,7 +52,7 @@
                 android:id="@+id/topTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
                 android:ellipsize="end"
                 android:maxWidth="150dp"
                 android:singleLine="true"
@@ -71,10 +69,44 @@
         android:layout_weight="1" />
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLike"
+        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="Suka"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:visibility="gone"
+        app:icon="@drawable/ic_heart_o"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCopy"
+        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="Salin"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:visibility="gone"
+        app:icon="@drawable/ic_copy"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCredits"
         style="@style/Widget.Material3.Button.TonalButton.Icon"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:minWidth="0dp"
@@ -82,5 +114,5 @@
         android:textSize="14sp"
         android:textStyle="bold"
         app:icon="@drawable/ic_bolt"
-        app:iconSize="16dp" />
+        app:iconSize="18dp" />
 </LinearLayout>

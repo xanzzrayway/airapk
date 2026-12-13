@@ -14,6 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end"
         app:cardBackgroundColor="?attr/colorPrimary"
+        app:shapeAppearanceOverlay="@style/Shape.Bubble.Me"
         app:cardCornerRadius="20dp">
 
         <TextView

@@ -11,10 +11,10 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -44,8 +44,11 @@ public class KodeActivity extends AppCompatActivity {
         super.onCreate(b);
         Api.init(this);
         setContentView(R.layout.activity_kode);
-        Toolbar tb = findViewById(R.id.toolbar);
-        tb.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.topTitle)).setText("Cari kode");
+        MaterialButton back = findViewById(R.id.btnMenu);
+        back.setIcon(getDrawable(R.drawable.ic_back));
+        back.setOnClickListener(v -> finish());
+        findViewById(R.id.btnCredits).setVisibility(View.GONE);
         etQ = findViewById(R.id.etQ);
         chips = findViewById(R.id.chips);
         list = findViewById(R.id.list);
