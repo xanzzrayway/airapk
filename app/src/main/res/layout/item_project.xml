@@ -34,7 +34,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEdit"
-            style="@style/Widget.Material3.Button.IconButton.Filled"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:contentDescription="Ganti nama"
@@ -50,7 +50,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDel"
-            style="@style/Widget.Material3.Button.IconButton.Filled"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_marginStart="6dp"

@@ -12,7 +12,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnMenu"
-        style="@style/Widget.Material3.Button.IconButton.Filled"
+        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:contentDescription="Menu"
@@ -72,7 +72,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCredits"
-        style="@style/Widget.Material3.Button"
+        style="@style/Widget.Material3.Button.TonalButton.Icon"
         android:layout_width="wrap_content"
         android:layout_height="40dp"
         android:insetTop="0dp"

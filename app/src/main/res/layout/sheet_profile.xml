@@ -156,6 +156,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPlan"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Top"
         style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -164,11 +165,14 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnLogout"
-        style="@style/Widget.Material3.Button.TextButton"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Bottom"
+        style="@style/Widget.Material3.Button.TonalButton.Icon"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
         android:text="Keluar"
-        android:textColor="?attr/colorError"
+        android:textColor="?attr/colorOnErrorContainer"
+        app:backgroundTint="?attr/colorErrorContainer"
         app:icon="@drawable/ic_logout"
-        app:iconTint="?attr/colorError" />
+        app:iconTint="?attr/colorOnErrorContainer" />
 </LinearLayout>

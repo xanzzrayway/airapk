@@ -82,7 +82,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/modeWebsite"
-                    style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Top"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="22dp"
@@ -90,12 +91,12 @@
                     android:insetBottom="0dp"
                     android:text="Buat Website"
                     android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="18dp" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/modeChat"
-                    style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Middle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="12dp"
@@ -103,12 +104,12 @@
                     android:insetBottom="0dp"
                     android:text="Chat Santai"
                     android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="18dp" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/modeCode"
-                    style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Bottom"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="12dp"
@@ -116,8 +117,7 @@
                     android:insetBottom="0dp"
                     android:text="Buat kode"
                     android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="18dp" />
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -178,26 +178,29 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNew"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Top"
             style="@style/Widget.Material3.Button"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_marginTop="12dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="+ Project baru" />
+            android:text="Project baru"
+            app:icon="@drawable/ic_add" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="2dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCari"
-                style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Middle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="4dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
@@ -208,10 +211,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPub"
-                style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Middle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="1dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
@@ -223,7 +227,8 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGlobal"
-            style="@style/Widget.Material3.Button"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Bottom"
+            style="@style/Widget.Material3.Button.TonalButton.Icon"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="12dp"

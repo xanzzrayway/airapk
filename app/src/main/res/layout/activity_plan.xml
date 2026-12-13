@@ -27,6 +27,7 @@
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardFree"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Top"
         style="@style/Widget.Material3.CardView.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -59,6 +60,7 @@
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardPro"
+        app:shapeAppearanceOverlay="@style/Shape.Group.Bottom"
         style="@style/Widget.Material3.CardView.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
