@@ -1,5 +1,19 @@
 package my.id.airlva;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.ImageDecoder;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.Build;
+import android.util.Base64;
+import androidx.appcompat.app.AlertDialog;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.Locale;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
@@ -59,9 +73,11 @@ public class GlobalActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.topTitle)).setText("Chat Global");
         ((TextView) findViewById(R.id.btnCredits)).setText(Fmt.num(Api.profile.optLong("credits", 0)));
         ((TextView) findViewById(R.id.btnModel)).setText("Global");
-        View.OnClickListener soon = v -> Ui.toast(this, "Foto, suara, dan bagikan project/kode ada di situs AirLva");
-        findViewById(R.id.btnPlus).setOnClickListener(soon);
-        findViewById(R.id.btnMic).setOnClickListener(soon);
+        findViewById(R.id.btnPlus).setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+            startActivityForResult(i, 1);
+        });
+        findViewById(R.id.btnMic).setOnClickListener(v -> record());
         list = findViewById(R.id.list);
         etMsg = findViewById(R.id.etMsg);
         replyBar = findViewById(R.id.replyBar);
@@ -202,6 +218,158 @@ public class GlobalActivity extends AppCompatActivity {
         });
     }
 
+    // ---------- foto ----------
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 1 || res != RESULT_OK || data == null || data.getData() == null || sending) return;
+        final Uri uri = data.getData();
+        final String cap = etMsg.getText().toString().trim();
+        final long rid = replyId;
+        sending = true;
+        Ui.toast(this, "Mengirim foto...");
+        Bg.run(() -> {
+            // ImageDecoder (Android 9+) ikut memutar foto sesuai EXIF
+            Bitmap b;
+            if (Build.VERSION.SDK_INT >= 28) {
+                b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (d, info, src) -> {
+                    d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    if (big > 1280) d.setTargetSize(info.getSize().getWidth() * 1280 / big, info.getSize().getHeight() * 1280 / big);
+                });
+            } else {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inSampleSize = 3;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    b = BitmapFactory.decodeStream(in, null, o);
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            String path = Api.uid + "/" + System.currentTimeMillis() + "_" + b.getWidth() + "x" + b.getHeight() + ".jpg";
+            Api.upload("global-images/" + path, out.toByteArray(), "image/jpeg");
+            return post("image", cap.isEmpty() ? "Foto" : cap, path, null, rid);
+        }, this::sent, e -> failed("Gagal mengirim foto"));
+    }
+
+    private JSONArray post(String kind, String content, String meta, JSONObject payload, long rid) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("kind", kind);
+        o.put("content", content);
+        o.put("meta", meta);
+        if (payload != null) o.put("payload", payload);
+        if (rid > 0) o.put("reply_to", rid);
+        return new JSONArray(Api.req("POST", "global_messages?select=" + COLS, o.toString(), "return=representation"));
+    }
+
+    private void sent(JSONArray a) {
+        sending = false;
+        etMsg.setText("");
+        setReply(null);
+        add(a);
+        scrollEnd();
+    }
+
+    private void failed(String text) {
+        sending = false;
+        Ui.toast(this, text);
+    }
+
+    // ---------- pesan suara ----------
+    private MediaRecorder rec;
+    private MediaPlayer player;
+    private File recFile;
+    private long recStart;
+    private AlertDialog recDialog;
+    private final Runnable recLimit = () -> stopRecord(true);
+
+    private void record() {
+        if (rec != null || sending) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+            return;
+        }
+        try {
+            recFile = new File(getCacheDir(), "vn.m4a");
+            rec = new MediaRecorder();
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC);
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            rec.setAudioEncodingBitRate(24000);
+            rec.setAudioSamplingRate(22050);
+            rec.setOutputFile(recFile.getAbsolutePath());
+            rec.prepare();
+            rec.start();
+        } catch (Exception e) {
+            rec.release();
+            rec = null;
+            Ui.toast(this, "Gagal merekam");
+            return;
+        }
+        recStart = System.currentTimeMillis();
+        recDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Merekam... (maks. 60 detik)")
+                .setCancelable(false)
+                .setPositiveButton("Kirim", (d, w) -> stopRecord(true))
+                .setNegativeButton("Batal", (d, w) -> stopRecord(false))
+                .show();
+        Bg.UI.postDelayed(recLimit, 60000);
+    }
+
+    private void stopRecord(boolean send) {
+        if (rec == null) return;
+        Bg.UI.removeCallbacks(recLimit);
+        recDialog.dismiss();
+        try {
+            rec.stop();
+        } catch (Exception e) {
+            send = false;
+        }
+        rec.release();
+        rec = null;
+        if (!send) return;
+        final int secs = (int) Math.max(1, Math.min(60, (System.currentTimeMillis() - recStart) / 1000));
+        final long rid = replyId;
+        sending = true;
+        Bg.run(() -> {
+            byte[] data = Files.readAllBytes(recFile.toPath());
+            JSONObject p = new JSONObject();
+            p.put("a", "data:audio/mp4;base64," + Base64.encodeToString(data, Base64.NO_WRAP));
+            p.put("d", secs);
+            return post("voice", "Pesan suara", String.format(Locale.US, "%d:%02d", secs / 60, secs % 60), p, rid);
+        }, this::sent, e -> failed("Gagal mengirim suara"));
+    }
+
+    private void play(final long id) {
+        Ui.toast(this, "Memutar...");
+        Bg.run(() -> {
+            String a = Api.list("global_messages?select=payload&id=eq." + id).getJSONObject(0).getJSONObject("payload").getString("a");
+            File f = new File(getCacheDir(), "play_" + id);
+            Files.write(f.toPath(), Base64.decode(a.substring(a.indexOf(',') + 1), Base64.DEFAULT));
+            return f;
+        }, f -> {
+            try {
+                if (player != null) player.release();
+                player = new MediaPlayer();
+                player.setDataSource(f.getAbsolutePath());
+                player.prepare();
+                player.start();
+            } catch (Exception e) {
+                Ui.toast(this, "Gagal memutar");
+            }
+        }, e -> Ui.toast(this, "Gagal memutar"));
+    }
+
+    @Override
+    protected void onStop() {
+        stopRecord(false);
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        super.onStop();
+    }
+
     private void actions(final JSONObject m) {
         final boolean mine = Api.uid.equals(m.optString("user_id"));
         String[] opts = mine ? new String[]{"Balas", "Hapus"} : new String[]{"Balas"};
@@ -316,7 +484,7 @@ public class GlobalActivity extends AppCompatActivity {
                     }
                     break;
                 case "voice":
-                    shown = "Pesan suara (dengarkan di situs AirLva)";
+                    shown = "\u25B6  Pesan suara " + m.optString("meta", "");
                     break;
                 case "project":
                     shown = "Project: " + c;
@@ -330,6 +498,15 @@ public class GlobalActivity extends AppCompatActivity {
             h.txt.setText(shown);
             h.txt.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
             h.time.setText(Fmt.hhmm(m.optString("created_at", "")));
+            h.txt.setTextIsSelectable(false);
+            View.OnClickListener tap = "voice".equals(kind) ? v -> play(m.optLong("id")) : null;
+            h.bubble.setOnClickListener(tap);
+            h.txt.setOnClickListener(tap);
+            h.txt.setClickable(tap != null);
+            h.txt.setOnLongClickListener(v -> {
+                actions(m);
+                return true;
+            });
             h.bubble.setOnLongClickListener(v -> {
                 actions(m);
                 return true;

@@ -116,6 +116,25 @@ final class Api {
         return s;
     }
 
+    static void upload(String path, byte[] data, String type) throws Exception {
+        config();
+        ensureToken();
+        HttpURLConnection c = (HttpURLConnection) new URL(sbUrl + "/storage/v1/object/" + path).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(90000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("apikey", anon);
+        c.setRequestProperty("Authorization", "Bearer " + access);
+        c.setRequestProperty("Content-Type", type);
+        try (OutputStream o = c.getOutputStream()) {
+            o.write(data);
+        }
+        int code = c.getResponseCode();
+        if (code >= 400) throw new ApiEx(code, errMsg(read(c.getErrorStream()), code));
+        c.disconnect();
+    }
+
     static void config() throws Exception {
         if (!sbUrl.isEmpty() && !anon.isEmpty()) return;
         JSONObject j = new JSONObject(http("GET", SITE + "/api/config", null));
