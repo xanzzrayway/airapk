@@ -3,6 +3,9 @@ package my.id.airlva;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -71,7 +74,41 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             artSub = v.findViewById(R.id.artSub);
         }
 
+        private Runnable tick;
+
+        /** Teks muncul perlahan dengan ujung memudar, seperti Gemini. */
+        private void reveal(final Msg m, final String full) {
+            body.setVisibility(full.isEmpty() ? View.GONE : View.VISIBLE);
+            tick = new Runnable() {
+                @Override
+                public void run() {
+                    int len = full.length();
+                    float left = len - m.shown;
+                    if (left > 0) m.shown += Math.min(left, Math.max(0.7f, left / 45f));
+                    int end = Math.max(0, Math.min(len, (int) m.shown));
+                    SpannableString s = new SpannableString(full.substring(0, end));
+                    if (m.live || end < len) {
+                        int color = body.getCurrentTextColor();
+                        int fade = 36;
+                        for (int i = Math.max(0, end - fade); i < end; i += 3) {
+                            int alpha = Math.min(255, 20 + (end - i) * 235 / fade);
+                            s.setSpan(new ForegroundColorSpan((color & 0x00FFFFFF) | (alpha << 24)),
+                                    i, Math.min(end, i + 3), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        }
+                    }
+                    View parent = (View) itemView.getParent();
+                    boolean atEnd = parent != null && !parent.canScrollVertically(1);
+                    body.setText(s);
+                    if (atEnd) parent.post(() -> parent.scrollBy(0, 100000));
+                    if (end < len) body.postDelayed(this, 16);
+                    else if (!m.live) m.anim = false;
+                }
+            };
+            tick.run();
+        }
+
         void bind(final Msg m) {
+            if (tick != null) body.removeCallbacks(tick);
             Context ctx = itemView.getContext();
             loader.setVisibility(m.live && m.text.isEmpty() ? View.VISIBLE : View.GONE);
             taskCard.setVisibility(View.GONE);
@@ -79,6 +116,7 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             body.setTextColor(m.err ? Ui.attr(ctx, androidx.appcompat.R.attr.colorError)
                     : Ui.attr(ctx, com.google.android.material.R.attr.colorOnSurface));
             if ("chat".equals(m.mode) || m.err) {
+                if (m.anim && !m.err) { reveal(m, m.text); return; }
                 body.setText(m.text);
                 body.setVisibility(m.text.isEmpty() ? View.GONE : View.VISIBLE);
                 return;
@@ -97,8 +135,11 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 taskCard.setVisibility(View.VISIBLE);
             }
             String plain = Fmt.plain(pr.hasil);
-            body.setText(plain);
-            body.setVisibility(plain.isEmpty() ? View.GONE : View.VISIBLE);
+            if (m.anim) reveal(m, plain);
+            else {
+                body.setText(plain);
+                body.setVisibility(plain.isEmpty() ? View.GONE : View.VISIBLE);
+            }
             if (!m.live) {
                 final Fmt.Code c = Fmt.best(pr.hasil);
                 if (!c.body.isEmpty()) {

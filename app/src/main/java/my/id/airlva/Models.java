@@ -23,7 +23,8 @@ final class Project {
 
 final class Msg {
     String role, text, mode; // role: "u" | "a"; mode: website|chat|code
-    boolean err, live;
+    boolean err, live, anim;
+    float shown; // jumlah huruf yang sudah muncul
 
     Msg(String role, String text, String mode) {
         this.role = role;

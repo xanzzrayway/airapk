@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="0dp" android:top="0dp" android:right="0dp" android:bottom="0dp"><shape><solid android:color="#03000000"/><corners android:radius="34dp"/></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp"><shape><solid android:color="#03000000"/><corners android:radius="33dp"/></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp"><shape><solid android:color="#03000000"/><corners android:radius="32dp"/></shape></item>
+    <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp"><shape><solid android:color="#03000000"/><corners android:radius="31dp"/></shape></item>
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp"><shape><solid android:color="#03000000"/><corners android:radius="30dp"/></shape></item>
+    <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp"><shape><solid android:color="#03000000"/><corners android:radius="29dp"/></shape></item>
+    <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp"><shape><solid android:color="#03000000"/><corners android:radius="28dp"/></shape></item>
+    <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp"><shape><solid android:color="#03000000"/><corners android:radius="27dp"/></shape></item>
+    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp"><shape><solid android:color="#03000000"/><corners android:radius="26dp"/></shape></item>
+    <item android:left="9dp" android:top="9dp" android:right="9dp" android:bottom="9dp"><shape><solid android:color="#03000000"/><corners android:radius="25dp"/></shape></item>
+</layer-list>

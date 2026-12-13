@@ -104,6 +104,12 @@ public class MainActivity extends AppCompatActivity {
         btnAct.setOnClickListener(v -> send());
         findViewById(R.id.btnPlus).setOnClickListener(v -> Ui.toast(this, "Tambah foto, project, dan kode ada di Chat Global"));
         findViewById(R.id.btnMic).setOnClickListener(v -> Ui.toast(this, "Pesan suara ada di Chat Global"));
+        list.setItemAnimator(null);
+        composer.addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
+            final int h = v.getVisibility() == View.VISIBLE ? bottom - top : 0;
+            if (h != list.getPaddingBottom()) list.post(() ->
+                    list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), h));
+        });
         btnModel.setOnClickListener(v -> showModels());
         etMsg.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b2, int d) { }
@@ -437,6 +443,7 @@ public class MainActivity extends AppCompatActivity {
         saveMsg(p, u);
         final Msg a = new Msg("a", "", key);
         a.live = true;
+        a.anim = true;
         p.msgs.add(a);
         chat.notifyItemRangeInserted(p.msgs.size() - 2, 2);
         scrollEnd();
