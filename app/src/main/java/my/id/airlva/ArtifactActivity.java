@@ -5,8 +5,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -47,7 +49,13 @@ public class ArtifactActivity extends AppCompatActivity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        web.loadDataWithBaseURL(null, Hold.code, "text/html", "UTF-8", null);
+        s.setDatabaseEnabled(true);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.setWebChromeClient(new WebChromeClient()); // alert, confirm, prompt
+        web.setWebViewClient(new WebViewClient());
+        web.loadDataWithBaseURL("https://preview.airlva.invalid/", Hold.code, "text/html", "UTF-8", null);
 
         MaterialButtonToggleGroup tabs = findViewById(R.id.tabs);
         tabs.addOnButtonCheckedListener((g, id, checked) -> {
