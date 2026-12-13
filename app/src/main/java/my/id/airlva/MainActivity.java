@@ -105,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnPlus).setOnClickListener(v -> Ui.toast(this, "Tambah foto, project, dan kode ada di Chat Global"));
         findViewById(R.id.btnMic).setOnClickListener(v -> Ui.toast(this, "Pesan suara ada di Chat Global"));
         list.setItemAnimator(null);
+        Api.webModel = getSharedPreferences("model", MODE_PRIVATE).getString("web", Api.webModel);
         composer.addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
             final int h = v.getVisibility() == View.VISIBLE ? bottom - top : 0;
             if (h != list.getPaddingBottom()) list.post(() ->
@@ -379,6 +380,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String[][] MODELS = {
             {"Buat Website", "gemini-3.5-flash"},
+            {"Buat Website", "gemini-4-hydrogen"},
             {"Chat Santai", "gemini-3.5-flash-lite"},
             {"Buat kode", "gemini-3.8-flash"},
     };
@@ -387,7 +389,8 @@ public class MainActivity extends AppCompatActivity {
         Project p = curProject();
         String t = "Pilih model";
         if (p != null && p.mode != null) {
-            for (String[] m : MODELS) if (m[0].equals(p.mode)) t = m[1].replace("gemini-", "");
+            for (String[] m : MODELS) if (m[0].equals(p.mode)) { t = m[1].replace("gemini-", ""); break; }
+            if ("website".equals(p.key())) t = Api.webModel.replace("gemini-", "");
         }
         btnModel.setText(t + " \u203A");
     }
@@ -401,10 +404,17 @@ public class MainActivity extends AppCompatActivity {
             View row = LayoutInflater.from(this).inflate(R.layout.item_mrow, box, false);
             ((TextView) row.findViewById(R.id.mLabel)).setText(m[0]);
             ((TextView) row.findViewById(R.id.mCode)).setText(m[1]);
-            if (p != null && m[0].equals(p.mode)) {
+            if (p != null && m[0].equals(p.mode)
+                    && (!"website".equals(p.key()) || m[1].equals(Api.webModel))) {
                 ((MaterialCardView) row.findViewById(R.id.card)).setCardBackgroundColor(
                         Ui.attr(this, com.google.android.material.R.attr.colorSecondaryContainer));
             }
+            if ("Buat Website".equals(m[0])) row.findViewById(R.id.card).setOnClickListener(x -> {
+                Api.webModel = m[1];
+                getSharedPreferences("model", MODE_PRIVATE).edit().putString("web", m[1]).apply();
+                setPill();
+                d.dismiss();
+            });
             box.addView(row);
         }
         v.findViewById(R.id.btnCloseSheet).setOnClickListener(x -> d.dismiss());

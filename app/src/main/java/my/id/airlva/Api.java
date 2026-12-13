@@ -243,11 +243,14 @@ final class Api {
     }
 
     // ---------- Chat AI (SSE) ----------
+    static String webModel = "gemini-3.5-flash"; // pilihan untuk Buat Website
+
     static void chat(String mode, JSONArray msgs, StreamCb cb) throws Exception {
         config();
         ensureToken();
         JSONObject b = new JSONObject();
         b.put("mode", mode);
+        if ("website".equals(mode)) b.put("model", webModel);
         b.put("messages", msgs);
         HttpURLConnection c = (HttpURLConnection) new URL(SITE + "/api/chat").openConnection();
         c.setConnectTimeout(15000);
