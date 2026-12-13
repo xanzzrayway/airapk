@@ -19,6 +19,7 @@
         <item name="colorErrorContainer">@color/m_error_container</item>
         <item name="colorOnErrorContainer">@color/m_on_error_container</item>
         <item name="android:colorBackground">@color/m_surface</item>
+        <item name="elevationOverlayEnabled">false</item>
         <item name="colorSurface">@color/m_surface</item>
         <item name="colorOnSurface">@color/m_on_surface</item>
         <item name="colorSurfaceVariant">@color/m_surface_variant</item>
