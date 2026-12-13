@@ -84,16 +84,16 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 public void run() {
                     int len = full.length();
                     float left = len - m.shown;
-                    if (left > 0) m.shown += Math.min(left, Math.max(0.7f, left / 45f));
+                    if (left > 0) m.shown += Math.min(left, Math.max(4f, left / 10f));
                     int end = Math.max(0, Math.min(len, (int) m.shown));
                     SpannableString s = new SpannableString(full.substring(0, end));
                     if (m.live || end < len) {
                         int color = body.getCurrentTextColor();
-                        int fade = 36;
-                        for (int i = Math.max(0, end - fade); i < end; i += 3) {
-                            int alpha = Math.min(255, 20 + (end - i) * 235 / fade);
+                        int fade = 140;
+                        for (int i = Math.max(0, end - fade); i < end; i += 4) {
+                            int alpha = Math.min(255, (end - i) * 255 / fade);
                             s.setSpan(new ForegroundColorSpan((color & 0x00FFFFFF) | (alpha << 24)),
-                                    i, Math.min(end, i + 3), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                    i, Math.min(end, i + 4), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         }
                     }
                     View parent = (View) itemView.getParent();
