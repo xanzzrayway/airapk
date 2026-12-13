@@ -7,6 +7,8 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -14,10 +16,10 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -37,6 +39,7 @@ public class GlobalActivity extends AppCompatActivity {
 
     private RecyclerView list;
     private EditText etMsg;
+    private MaterialButton btnAct;
     private View replyBar;
     private TextView replyTxt;
     private final List<JSONObject> items = new ArrayList<>();
@@ -50,8 +53,15 @@ public class GlobalActivity extends AppCompatActivity {
         super.onCreate(b);
         Api.init(this);
         setContentView(R.layout.activity_global);
-        Toolbar tb = findViewById(R.id.toolbar);
-        tb.setNavigationOnClickListener(v -> finish());
+        MaterialButton menu = findViewById(R.id.btnMenu);
+        menu.setIcon(getDrawable(R.drawable.ic_back));
+        menu.setOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.topTitle)).setText("Chat Global");
+        ((TextView) findViewById(R.id.btnCredits)).setText(Fmt.num(Api.profile.optLong("credits", 0)));
+        ((TextView) findViewById(R.id.btnModel)).setText("Global");
+        View.OnClickListener soon = v -> Ui.toast(this, "Foto, suara, dan bagikan project/kode ada di situs AirLva");
+        findViewById(R.id.btnPlus).setOnClickListener(soon);
+        findViewById(R.id.btnMic).setOnClickListener(soon);
         list = findViewById(R.id.list);
         etMsg = findViewById(R.id.etMsg);
         replyBar = findViewById(R.id.replyBar);
@@ -61,7 +71,14 @@ public class GlobalActivity extends AppCompatActivity {
         list.setLayoutManager(lm);
         adapter = new GAdapter();
         list.setAdapter(adapter);
-        findViewById(R.id.fabSend).setOnClickListener(v -> send());
+        btnAct = findViewById(R.id.btnAct);
+        btnAct.setOnClickListener(v -> send());
+        etMsg.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b2, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b2, int d) { updateAct(); }
+            @Override public void afterTextChanged(Editable e) { }
+        });
+        updateAct();
         findViewById(R.id.replyCancel).setOnClickListener(v -> setReply(null));
 
         Bg.run(() -> Api.list("global_messages?select=" + COLS + "&order=id.desc&limit=100"), arr -> {
@@ -124,6 +141,11 @@ public class GlobalActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged();
             if (atEnd) scrollEnd();
         }
+    }
+
+    private void updateAct() {
+        boolean has = !etMsg.getText().toString().trim().isEmpty();
+        btnAct.setIcon(getDrawable(has ? R.drawable.ic_send : R.drawable.ic_wave));
     }
 
     private void scrollEnd() {

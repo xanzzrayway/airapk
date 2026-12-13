@@ -5,7 +5,10 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.os.Bundle;
@@ -15,12 +18,12 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.widget.Toolbar;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -33,12 +36,13 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private DrawerLayout drawer;
-    private Toolbar toolbar;
-    private Button btnCredits;
+    private TextView topTitle;
+    private Button btnCredits, btnModel;
+    private MaterialButton btnAct;
     private RecyclerView list, plist;
-    private View welcome, modeBox, composer, fabSend;
+    private View welcome, modeBox, composer;
     private EditText etMsg;
-    private TextView avatar, pName, pPlan;
+    private TextView avatar, pName;
 
     private final List<Project> projects = new ArrayList<>();
     private int cur = -1;
@@ -57,20 +61,20 @@ public class MainActivity extends AppCompatActivity {
         }
         setContentView(R.layout.activity_main);
         drawer = findViewById(R.id.drawer);
-        toolbar = findViewById(R.id.toolbar);
+        topTitle = findViewById(R.id.topTitle);
         btnCredits = findViewById(R.id.btnCredits);
+        btnModel = findViewById(R.id.btnModel);
+        btnAct = findViewById(R.id.btnAct);
         list = findViewById(R.id.list);
         plist = findViewById(R.id.plist);
         welcome = findViewById(R.id.welcome);
         modeBox = findViewById(R.id.modeBox);
         composer = findViewById(R.id.composer);
-        fabSend = findViewById(R.id.fabSend);
         etMsg = findViewById(R.id.etMsg);
         avatar = findViewById(R.id.avatar);
         pName = findViewById(R.id.pName);
-        pPlan = findViewById(R.id.pPlan);
 
-        toolbar.setNavigationOnClickListener(v -> drawer.openDrawer(Gravity.START));
+        findViewById(R.id.btnMenu).setOnClickListener(v -> drawer.openDrawer(Gravity.START));
         chat = new ChatAdapter();
         LinearLayoutManager lm = new LinearLayoutManager(this);
         list.setLayoutManager(lm);
@@ -86,14 +90,27 @@ public class MainActivity extends AppCompatActivity {
             drawer.closeDrawers();
             startActivity(new Intent(this, GlobalActivity.class));
         });
-        findViewById(R.id.btnKode).setOnClickListener(v -> {
+        findViewById(R.id.btnCari).setOnClickListener(v -> {
             drawer.closeDrawers();
             startActivity(new Intent(this, KodeActivity.class));
+        });
+        findViewById(R.id.btnPub).setOnClickListener(v -> {
+            drawer.closeDrawers();
+            startActivity(new Intent(this, KodeActivity.class).putExtra("pub", true));
         });
         findViewById(R.id.modeWebsite).setOnClickListener(v -> setMode("Buat Website"));
         findViewById(R.id.modeChat).setOnClickListener(v -> setMode("Chat Santai"));
         findViewById(R.id.modeCode).setOnClickListener(v -> setMode("Buat kode"));
-        fabSend.setOnClickListener(v -> send());
+        btnAct.setOnClickListener(v -> send());
+        findViewById(R.id.btnPlus).setOnClickListener(v -> Ui.toast(this, "Tambah foto, project, dan kode ada di Chat Global"));
+        findViewById(R.id.btnMic).setOnClickListener(v -> Ui.toast(this, "Pesan suara ada di Chat Global"));
+        btnModel.setOnClickListener(v -> showModels());
+        etMsg.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b2, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b2, int d) { updateAct(); }
+            @Override public void afterTextChanged(Editable e) { }
+        });
+        updateAct();
         View.OnClickListener prof = v -> showProfile();
         findViewById(R.id.profileRow).setOnClickListener(prof);
         btnCredits.setOnClickListener(prof);
@@ -108,7 +125,6 @@ public class MainActivity extends AppCompatActivity {
         btnCredits.setText(Fmt.num(Api.profile.optLong("credits", 0)));
         avatar.setText(Fmt.initial(Api.name));
         pName.setText(Api.name.isEmpty() ? "Pengguna" : Api.name);
-        pPlan.setText("Plan " + ("pro".equals(Api.profile.optString("plan")) ? "Pro" : "Free"));
     }
 
     private void showProfile() {
@@ -238,8 +254,8 @@ public class MainActivity extends AppCompatActivity {
         boolean chatOn = p != null && !needMode;
         list.setVisibility(chatOn ? View.VISIBLE : View.GONE);
         composer.setVisibility(chatOn ? View.VISIBLE : View.GONE);
-        toolbar.setTitle(p == null ? "AirLva" : p.name);
-        toolbar.setSubtitle(p == null || p.mode == null ? null : p.mode);
+        topTitle.setText(p == null ? "AirLva" : p.name);
+        setPill();
     }
 
     private void scrollEnd() {
@@ -349,6 +365,47 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ---------- tombol kotak chat: ikon aksi & pil model ----------
+    private void updateAct() {
+        boolean has = !etMsg.getText().toString().trim().isEmpty();
+        btnAct.setIcon(getDrawable(has ? R.drawable.ic_send : R.drawable.ic_wave));
+    }
+
+    private static final String[][] MODELS = {
+            {"Buat Website", "gemini-3.5-flash"},
+            {"Chat Santai", "gemini-3.5-flash-lite"},
+            {"Buat kode", "gemini-3.8-flash"},
+    };
+
+    private void setPill() {
+        Project p = curProject();
+        String t = "Pilih model";
+        if (p != null && p.mode != null) {
+            for (String[] m : MODELS) if (m[0].equals(p.mode)) t = m[1].replace("gemini-", "");
+        }
+        btnModel.setText(t + " \u203A");
+    }
+
+    private void showModels() {
+        final BottomSheetDialog d = new BottomSheetDialog(this);
+        View v = LayoutInflater.from(this).inflate(R.layout.sheet_model, null, false);
+        LinearLayout box = v.findViewById(R.id.mlist);
+        Project p = curProject();
+        for (String[] m : MODELS) {
+            View row = LayoutInflater.from(this).inflate(R.layout.item_mrow, box, false);
+            ((TextView) row.findViewById(R.id.mLabel)).setText(m[0]);
+            ((TextView) row.findViewById(R.id.mCode)).setText(m[1]);
+            if (p != null && m[0].equals(p.mode)) {
+                ((MaterialCardView) row.findViewById(R.id.card)).setCardBackgroundColor(
+                        Ui.attr(this, com.google.android.material.R.attr.colorSecondaryContainer));
+            }
+            box.addView(row);
+        }
+        v.findViewById(R.id.btnCloseSheet).setOnClickListener(x -> d.dismiss());
+        d.setContentView(v);
+        d.show();
+    }
+
     // ---------- kirim pesan ----------
     private void saveMsg(final Project p, final Msg m) {
         Bg.run(() -> {
@@ -384,7 +441,7 @@ public class MainActivity extends AppCompatActivity {
         chat.notifyItemRangeInserted(p.msgs.size() - 2, 2);
         scrollEnd();
         streaming = true;
-        fabSend.setEnabled(false);
+        btnAct.setEnabled(false);
 
         final JSONArray arr = new JSONArray();
         try {
@@ -443,7 +500,7 @@ public class MainActivity extends AppCompatActivity {
                     a.text = finalText;
                 }
                 streaming = false;
-                fabSend.setEnabled(true);
+                btnAct.setEnabled(true);
                 int idx = p.msgs.indexOf(a);
                 if (idx >= 0) chat.notifyItemChanged(idx);
                 if (curProject() == p) scrollEnd();
@@ -464,11 +521,14 @@ public class MainActivity extends AppCompatActivity {
         final class VH extends RecyclerView.ViewHolder {
             final MaterialCardView card;
             final TextView name;
+            final View edit, del;
 
             VH(View v) {
                 super(v);
                 card = v.findViewById(R.id.card);
                 name = v.findViewById(R.id.name);
+                edit = v.findViewById(R.id.btnEdit);
+                del = v.findViewById(R.id.btnDel);
             }
         }
 
@@ -490,10 +550,8 @@ public class MainActivity extends AppCompatActivity {
                 drawer.closeDrawers();
                 select(i);
             });
-            h.card.setOnLongClickListener(v -> {
-                projectActions(i);
-                return true;
-            });
+            h.edit.setOnClickListener(v -> rename(projects.get(i)));
+            h.del.setOnClickListener(v -> confirmDelete(i));
         }
 
         @Override

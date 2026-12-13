@@ -74,6 +74,7 @@ public class KodeActivity extends AppCompatActivity {
         });
         findViewById(R.id.fabPublish).setOnClickListener(v -> publishDialog());
         load(true);
+        if (getIntent().getBooleanExtra("pub", false)) publishDialog();
     }
 
     private String clean(String s) {
