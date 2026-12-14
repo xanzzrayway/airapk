@@ -166,8 +166,38 @@ public class MainActivity extends AppCompatActivity {
             startActivity(i);
             finish();
         });
+        MaterialButton redeem = new MaterialButton(this);
+        redeem.setText("Redeem kode");
+        redeem.setOnClickListener(x -> {
+            d.dismiss();
+            redeemCode();
+        });
+        ((android.view.ViewGroup) v).addView(redeem, ((android.view.ViewGroup) v).indexOfChild(v.findViewById(R.id.btnPlan)));
         d.setContentView(v);
         d.show();
+    }
+
+    private void redeemCode() {
+        final EditText in = new EditText(this);
+        in.setHint("Masukkan kode");
+        in.setSingleLine(true);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Redeem kode")
+                .setView(in)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Tukar", (dialog, w) -> {
+                    final String code = in.getText().toString().trim();
+                    if (code.isEmpty()) return;
+                    Bg.run(() -> {
+                        String got = Api.rpc("redeem_code", new JSONObject().put("p_code", code).toString());
+                        Api.ensureProfile(null);
+                        return got.trim();
+                    }, got -> {
+                        paintProfile();
+                        Ui.toast(this, "Dapat " + got + " kredit");
+                    }, e -> Ui.toast(this, e.getMessage() == null ? "Gagal menukar kode" : e.getMessage()));
+                })
+                .show();
     }
 
     private void changePlan() {
