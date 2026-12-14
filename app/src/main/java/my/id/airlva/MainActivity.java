@@ -379,18 +379,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static final String[][] MODELS = {
-            {"Buat Website", "gemini-3.5-flash"},
-            {"Buat Website", "gemini-4-hydrogen"},
-            {"Chat Santai", "gemini-3.5-flash-lite"},
-            {"Buat kode", "gemini-3.8-flash"},
+            {"Buat Website", "gemini-3.5-flash", "Messo 1"},
+            {"Buat Website", "gemini-4-hydrogen", "Messo 2"},
+            {"Chat Santai", "gemini-3.5-flash-lite", "Jopplite"},
+            {"Buat kode", "gemini-3.8-flash", "Nexys"},
     };
 
     private void setPill() {
         Project p = curProject();
         String t = "Pilih model";
         if (p != null && p.mode != null) {
-            for (String[] m : MODELS) if (m[0].equals(p.mode)) { t = m[1].replace("gemini-", ""); break; }
-            if ("website".equals(p.key())) t = Api.webModel.replace("gemini-", "");
+            for (String[] m : MODELS) if (m[0].equals(p.mode)) { t = m[2]; break; }
+            if ("website".equals(p.key())) t = Api.webModel.endsWith("hydrogen") ? "Messo 2" : "Messo 1";
         }
         btnModel.setText(t + " \u203A");
     }
@@ -401,9 +401,11 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout box = v.findViewById(R.id.mlist);
         Project p = curProject();
         for (String[] m : MODELS) {
+            // hanya model untuk jenis project yang sedang dibuka
+            if (p != null && p.mode != null && !m[0].equals(p.mode)) continue;
             View row = LayoutInflater.from(this).inflate(R.layout.item_mrow, box, false);
-            ((TextView) row.findViewById(R.id.mLabel)).setText(m[0]);
-            ((TextView) row.findViewById(R.id.mCode)).setText(m[1]);
+            ((TextView) row.findViewById(R.id.mLabel)).setText(m[2]);
+            row.findViewById(R.id.mCode).setVisibility(View.GONE);
             if (p != null && m[0].equals(p.mode)
                     && (!"website".equals(p.key()) || m[1].equals(Api.webModel))) {
                 ((MaterialCardView) row.findViewById(R.id.card)).setCardBackgroundColor(
