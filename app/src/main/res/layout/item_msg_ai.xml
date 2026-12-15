@@ -178,13 +178,6 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/sugg"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:visibility="gone" />
-
     <LinearLayout
         android:id="@+id/actRow"
         android:layout_width="match_parent"
@@ -250,4 +243,11 @@
             app:iconSize="20dp"
             app:iconTint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/sugg"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -238,7 +238,7 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 });
                 if (last && pr != null && !pr.saran.isEmpty()) {
                     for (final String sg : pr.saran) {
-                        Chip ch = new Chip(ctx);
+                        Chip ch = (Chip) LayoutInflater.from(ctx).inflate(R.layout.item_chip, sugg, false);
                         ch.setText(sg);
                         ch.setOnClickListener(v -> act.suggest(sg));
                         sugg.addView(ch);
