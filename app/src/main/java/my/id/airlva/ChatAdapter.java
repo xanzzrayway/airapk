@@ -2,11 +2,11 @@ package my.id.airlva;
 
 import android.content.Context;
 import android.content.Intent;
-import android.animation.ValueAnimator;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.style.StyleSpan;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Shader;
-import android.view.animation.LinearInterpolator;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -64,70 +64,49 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static final class AiVH extends RecyclerView.ViewHolder {
-        final View loader, taskCard, artCard;
-        final TextView taskTxt, body, artTitle, artSub, thinkBody;
+        final View loader, taskCard, artCard, rowThink, rowTasks;
+        final TextView body, artTitle, artSub, taskHead, thinkSub, tasksTitle, tasksSub;
 
         AiVH(View v) {
             super(v);
             loader = v.findViewById(R.id.loader);
             taskCard = v.findViewById(R.id.taskCard);
             artCard = v.findViewById(R.id.artCard);
-            taskTxt = v.findViewById(R.id.taskTxt);
-            thinkBody = v.findViewById(R.id.thinkBody);
+            rowThink = v.findViewById(R.id.rowThink);
+            rowTasks = v.findViewById(R.id.rowTasks);
+            taskHead = v.findViewById(R.id.taskHead);
+            thinkSub = v.findViewById(R.id.thinkSub);
+            tasksTitle = v.findViewById(R.id.tasksTitle);
+            tasksSub = v.findViewById(R.id.tasksSub);
             body = v.findViewById(R.id.body);
             artTitle = v.findViewById(R.id.artTitle);
             artSub = v.findViewById(R.id.artSub);
         }
 
         private Runnable tick;
-        private ValueAnimator shimmer;
         private boolean waiting;
 
-        {
-            itemView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(View v) {
-                    if (waiting) startShimmer();
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {
-                    stopShimmer();
-                }
-            });
+        /** **tebal** dari ringkasan pikiran model jadi huruf tebal sungguhan. */
+        private CharSequence rich(String raw) {
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            String[] parts = raw.split("\\*\\*", -1);
+            for (int i = 0; i < parts.length; i++) {
+                int st = sb.length();
+                sb.append(parts[i]);
+                if (i % 2 == 1) sb.setSpan(new StyleSpan(Typeface.BOLD), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return sb;
         }
 
-        /** Teks "Memikirkan..." berkilau bergerak dengan titik yang bergantian. */
-        private void startShimmer() {
-            stopShimmer();
-            final TextView tv = (TextView) loader;
-            final int base = Ui.attr(tv.getContext(), com.google.android.material.R.attr.colorOnSurfaceVariant);
-            final int hi = Ui.attr(tv.getContext(), androidx.appcompat.R.attr.colorPrimary);
-            shimmer = ValueAnimator.ofFloat(0f, 1f);
-            shimmer.setDuration(1500);
-            shimmer.setRepeatCount(ValueAnimator.INFINITE);
-            shimmer.setInterpolator(new LinearInterpolator());
-            final int[] last = {-1};
-            shimmer.addUpdateListener(a -> {
-                float f = (float) a.getAnimatedValue();
-                int dots = (int) (f * 4) % 4;
-                if (dots != last[0]) {
-                    last[0] = dots;
-                    tv.setText("Memikirkan" + "...".substring(0, dots));
-                }
-                int w = Math.max(1, tv.getWidth());
-                float x = -w * 0.6f + f * w * 2.2f;
-                tv.getPaint().setShader(new LinearGradient(x, 0, x + w * 0.7f, 0,
-                        new int[]{base, hi, base}, null, Shader.TileMode.CLAMP));
-                tv.invalidate();
-            });
-            shimmer.start();
-        }
-
-        private void stopShimmer() {
-            if (shimmer != null) shimmer.cancel();
-            shimmer = null;
-            ((TextView) loader).getPaint().setShader(null);
+        /** Panel yang naik dari bawah. */
+        private void sheet(String title, CharSequence body) {
+            Context ctx = itemView.getContext();
+            BottomSheetDialog d = new BottomSheetDialog(ctx);
+            View v = LayoutInflater.from(ctx).inflate(R.layout.sheet_text, null, false);
+            ((TextView) v.findViewById(R.id.sTitle)).setText(title);
+            ((TextView) v.findViewById(R.id.sBody)).setText(body);
+            d.setContentView(v);
+            d.show();
         }
 
         /** Teks muncul perlahan dengan ujung memudar, seperti Gemini. */
@@ -163,60 +142,50 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void bind(final Msg m) {
             if (tick != null) body.removeCallbacks(tick);
-            Context ctx = itemView.getContext();
+            final Context ctx = itemView.getContext();
             waiting = m.live && m.text.isEmpty() && !m.err;
             if (!waiting && m.think == 0 && !m.text.isEmpty() && !m.err) {
                 long ms = m.thinkMs > 0 ? m.thinkMs : (m.t0 > 0 ? System.currentTimeMillis() - m.t0 : 0);
                 if (ms > 0) m.think = (int) Math.max(1, Math.round(ms / 1000.0));
             }
-            final String th = m.thought == null ? "" : m.thought.replace("**", "").trim();
-            if (waiting) {
-                loader.setVisibility(View.VISIBLE);
-                ((TextView) loader).setTextColor(Ui.attr(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant));
-                if (shimmer == null) startShimmer();
-                // pikiran asli model, bagian terbarunya saja
-                thinkBody.setVisibility(th.isEmpty() ? View.GONE : View.VISIBLE);
-                thinkBody.setText(th.length() > 220 ? "\u2026" + th.substring(th.length() - 220) : th);
-                loader.setOnClickListener(null);
-            } else {
-                stopShimmer();
-                if (m.think > 0) {
-                    ((TextView) loader).setText("Memikirkan " + m.think + " detik" + (th.isEmpty() ? "" : (m.open ? "  \u25B4" : "  \u25BE")));
-                    thinkBody.setText(th);
-                    thinkBody.setVisibility(m.open && !th.isEmpty() ? View.VISIBLE : View.GONE);
-                    loader.setOnClickListener(th.isEmpty() ? null : v -> {
-                        m.open = !m.open;
-                        bind(m);
-                    });
-                    ((TextView) loader).setTextColor(Ui.attr(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant));
-                    loader.setVisibility(View.VISIBLE);
-                } else {
-                    loader.setVisibility(View.GONE);
-                    thinkBody.setVisibility(View.GONE);
-                }
-            }
-            taskCard.setVisibility(View.GONE);
+            loader.setVisibility(waiting ? View.VISIBLE : View.GONE);
             artCard.setVisibility(View.GONE);
             body.setTextColor(m.err ? Ui.attr(ctx, androidx.appcompat.R.attr.colorError)
                     : Ui.attr(ctx, com.google.android.material.R.attr.colorOnSurface));
-            if ("chat".equals(m.mode) || m.err) {
+
+            // kotak "Tugas": baris Berpikir dan baris tugas
+            final String th = m.thought == null ? "" : m.thought.trim();
+            final boolean chat = "chat".equals(m.mode) || m.err;
+            Fmt.Parsed pr = chat ? null : Fmt.parse(m.text);
+            final int n = pr == null ? 0 : pr.tasks.size();
+            final boolean showThink = !m.err && (!th.isEmpty() || m.think > 0);
+            rowThink.setVisibility(showThink ? View.VISIBLE : View.GONE);
+            rowTasks.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+            taskHead.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+            taskCard.setVisibility(showThink || n > 0 ? View.VISIBLE : View.GONE);
+            if (showThink) {
+                thinkSub.setText(m.think > 0 ? m.think + " detik" : "sedang berpikir");
+                rowThink.setOnClickListener(v -> sheet(m.think > 0 ? "Berpikir " + m.think + " detik" : "Berpikir",
+                        rich(th.isEmpty() ? "Model tidak mengirim ringkasan pikiran." : th)));
+            }
+            if (n > 0) {
+                final int done = !m.live ? n : (!pr.has ? Math.max(0, n - 1) : Math.min(n - 1, (int) Math.floor(pr.hasil.length() / 2500.0 * n)));
+                final String name = "website".equals(m.mode) ? "Tugas Website" : "code".equals(m.mode) ? "Tugas Kode" : "Tugas";
+                tasksTitle.setText(name);
+                tasksSub.setText(done + "/" + n);
+                final StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < n; i++) {
+                    if (i > 0) sb.append("\n\n");
+                    String mark = i < done ? "\u2713  " : (i == done && m.live ? "\u25CF  " : "\u25CB  ");
+                    sb.append(mark).append(pr.tasks.get(i));
+                }
+                rowTasks.setOnClickListener(v -> sheet(name, sb.toString()));
+            }
+            if (chat) {
                 if (m.anim && !m.err) { reveal(m, m.text); return; }
                 body.setText(m.text);
                 body.setVisibility(m.text.isEmpty() ? View.GONE : View.VISIBLE);
                 return;
-            }
-            Fmt.Parsed pr = Fmt.parse(m.text);
-            int n = pr.tasks.size();
-            if (n > 0) {
-                int done = !m.live ? n : (!pr.has ? Math.max(0, n - 1) : Math.min(n - 1, (int) Math.floor(pr.hasil.length() / 2500.0 * n)));
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < n; i++) {
-                    if (i > 0) sb.append('\n');
-                    String mark = i < done ? "\u2713  " : (i == done && m.live ? "\u25CF  " : "\u25CB  ");
-                    sb.append(mark).append(pr.tasks.get(i));
-                }
-                taskTxt.setText(sb.toString());
-                taskCard.setVisibility(View.VISIBLE);
             }
             String plain = Fmt.plain(pr.hasil);
             if (m.anim) reveal(m, plain);
