@@ -663,6 +663,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        Updater.check(this);
+    }
+
+    @Override
     public void onBackPressed() {
         if (drawer.isDrawerOpen(Gravity.START)) drawer.closeDrawers();
         else super.onBackPressed();
