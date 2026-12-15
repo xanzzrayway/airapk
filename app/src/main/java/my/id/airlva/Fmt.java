@@ -16,6 +16,7 @@ final class Fmt {
         final List<String> tasks = new ArrayList<>();
         boolean has;
         String hasil = "";
+        final List<String> saran = new ArrayList<>();
     }
 
     static final class Code {
@@ -34,11 +35,18 @@ final class Fmt {
                 if (!x.isEmpty() && x.indexOf('<') < 0 && x.indexOf('>') < 0) p.tasks.add(x);
             }
         }
+        Matcher sg = Pattern.compile("<saran>([\\s\\S]*?)(?:</saran>|\\z)").matcher(s);
+        if (sg.find()) {
+            for (String ln : sg.group(1).split("\n")) {
+                String y = ln.replaceAll("^\\s*(?:[-*\u2022]|\\d+[.)])\\s*", "").trim();
+                if (!y.isEmpty() && y.indexOf('<') < 0 && y.indexOf('>') < 0 && p.saran.size() < 4) p.saran.add(y);
+            }
+        }
         Matcher h = Pattern.compile("<hasil>([\\s\\S]*?)(?:</hasil>|\\z)").matcher(s);
         boolean hasH = h.find();
         String st = s.trim();
         p.has = hasH || (!hasT && !st.isEmpty() && !st.startsWith("<"));
-        String hasil = hasH ? h.group(1) : (hasT ? "" : s);
+        String hasil = hasH ? h.group(1) : (hasT ? "" : s.replaceAll("<saran>[\\s\\S]*", ""));
         p.hasil = hasil.replaceFirst("^\\n+", "");
         return p;
     }

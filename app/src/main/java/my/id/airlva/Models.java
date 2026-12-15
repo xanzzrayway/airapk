@@ -24,6 +24,7 @@ final class Project {
 final class Msg {
     String role, text, mode; // role: "u" | "a"; mode: website|chat|code
     boolean err, live, anim;
+    long id; // id baris di database
     String thought = ""; // ringkasan pikiran asli dari model
     long thinkMs; // lama berpikir asli
     boolean open;

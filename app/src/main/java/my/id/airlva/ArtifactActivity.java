@@ -1,5 +1,9 @@
 package my.id.airlva;
 
+import java.nio.charset.StandardCharsets;
+import java.io.OutputStream;
+import android.net.Uri;
+import android.content.Intent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -68,6 +72,21 @@ public class ArtifactActivity extends AppCompatActivity {
             tabs.check(R.id.tabCode);
         }
 
+        findViewById(R.id.btnDownload).setVisibility(View.VISIBLE);
+        findViewById(R.id.btnDownload).setOnClickListener(v -> {
+            String l = Hold.lang == null ? "" : Hold.lang;
+            String ext = "html", mime = "text/html";
+            if (l.equals("css")) { ext = "css"; mime = "text/css"; }
+            else if (l.startsWith("js") || l.equals("javascript")) { ext = "js"; mime = "text/javascript"; }
+            else if (l.equals("json")) { ext = "json"; mime = "application/json"; }
+            else if (l.startsWith("py")) { ext = "py"; mime = "text/x-python"; }
+            else if (!l.isEmpty() && !l.equals("html") && !l.equals("htm")) { ext = l.replaceAll("[^a-z0-9]", ""); if (ext.isEmpty()) ext = "txt"; mime = "text/plain"; }
+            String base = (Hold.title == null ? "kode" : Hold.title).replaceAll("[^A-Za-z0-9 _-]", "").trim().replace(' ', '_');
+            if (base.isEmpty()) base = "kode";
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(mime).putExtra(Intent.EXTRA_TITLE, base + "." + ext);
+            startActivityForResult(i, 7);
+        });
         findViewById(R.id.btnCopy).setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("kode", Hold.code));
@@ -90,6 +109,18 @@ public class ArtifactActivity extends AppCompatActivity {
 
     private void paintLike() {
         btnLike.setIcon(getDrawable(liked ? R.drawable.ic_heart : R.drawable.ic_heart_o));
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 7 || res != RESULT_OK || data == null || data.getData() == null) return;
+        try (OutputStream o = getContentResolver().openOutputStream(data.getData())) {
+            o.write(Hold.code.getBytes(StandardCharsets.UTF_8));
+            Ui.toast(this, "File tersimpan");
+        } catch (Exception e) {
+            Ui.toast(this, "Gagal menyimpan file");
+        }
     }
 
     private void toggleLike() {

@@ -1,5 +1,10 @@
 package my.id.airlva;
 
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.chip.Chip;
+import android.widget.PopupMenu;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -22,7 +27,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    interface Actions {
+        void suggest(String text);
+
+        void regen(Msg ai);
+
+        void redo(Msg user);
+
+        void edit(Msg user);
+    }
+
+    private final Actions actions;
     private List<Msg> items = new ArrayList<>();
+
+    ChatAdapter(Actions a) {
+        actions = a;
+    }
 
     void set(List<Msg> m) {
         items = m;
@@ -50,8 +70,23 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int pos) {
         Msg m = items.get(pos);
-        if (h instanceof UserVH) ((UserVH) h).txt.setText(m.text);
-        else ((AiVH) h).bind(m);
+        if (h instanceof UserVH) {
+            final TextView t = ((UserVH) h).txt;
+            t.setText(m.text);
+            t.setTextIsSelectable(false);
+            t.setOnLongClickListener(v -> {
+                PopupMenu pm = new PopupMenu(v.getContext(), v);
+                pm.getMenu().add(0, 1, 0, "Edit");
+                pm.getMenu().add(0, 2, 1, "Ulangi");
+                pm.setOnMenuItemClickListener(it -> {
+                    if (it.getItemId() == 1) actions.edit(m);
+                    else actions.redo(m);
+                    return true;
+                });
+                pm.show();
+                return true;
+            });
+        } else ((AiVH) h).bind(m, pos == items.size() - 1, actions);
     }
 
     static final class UserVH extends RecyclerView.ViewHolder {
@@ -64,7 +99,8 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static final class AiVH extends RecyclerView.ViewHolder {
-        final View loader, taskCard, artCard, rowThink, rowTasks;
+        final View loader, taskCard, artCard, rowThink, rowTasks, actRow;
+        final ChipGroup sugg;
         final TextView body, artTitle, artSub, taskHead, thinkSub, tasksTitle, tasksSub;
 
         AiVH(View v) {
@@ -72,6 +108,8 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             loader = v.findViewById(R.id.loader);
             taskCard = v.findViewById(R.id.taskCard);
             artCard = v.findViewById(R.id.artCard);
+            actRow = v.findViewById(R.id.actRow);
+            sugg = v.findViewById(R.id.sugg);
             rowThink = v.findViewById(R.id.rowThink);
             rowTasks = v.findViewById(R.id.rowTasks);
             taskHead = v.findViewById(R.id.taskHead);
@@ -140,7 +178,7 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tick.run();
         }
 
-        void bind(final Msg m) {
+        void bind(final Msg m, final boolean last, final Actions act) {
             if (tick != null) body.removeCallbacks(tick);
             final Context ctx = itemView.getContext();
             waiting = m.live && m.text.isEmpty() && !m.err;
@@ -180,6 +218,33 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     sb.append(mark).append(pr.tasks.get(i));
                 }
                 rowTasks.setOnClickListener(v -> sheet(name, sb.toString()));
+            }
+            // saran lanjutan + tombol Copy, Ulangi, Share di paling bawah
+            final boolean ended = !m.live && !m.err && !m.text.isEmpty();
+            actRow.setVisibility(ended ? View.VISIBLE : View.GONE);
+            sugg.removeAllViews();
+            sugg.setVisibility(View.GONE);
+            if (ended) {
+                final String copy = chat ? m.text : Fmt.plain(pr.hasil);
+                actRow.findViewById(R.id.aCopy).setOnClickListener(v -> {
+                    ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("jawaban", copy));
+                    android.widget.Toast.makeText(ctx, "Disalin", android.widget.Toast.LENGTH_SHORT).show();
+                });
+                actRow.findViewById(R.id.aRedo).setOnClickListener(v -> act.regen(m));
+                actRow.findViewById(R.id.aShare).setOnClickListener(v -> {
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, copy);
+                    ctx.startActivity(Intent.createChooser(i, "Bagikan"));
+                });
+                if (last && pr != null && !pr.saran.isEmpty()) {
+                    for (final String sg : pr.saran) {
+                        Chip ch = new Chip(ctx);
+                        ch.setText(sg);
+                        ch.setOnClickListener(v -> act.suggest(sg));
+                        sugg.addView(ch);
+                    }
+                    sugg.setVisibility(View.VISIBLE);
+                }
             }
             if (chat) {
                 if (m.anim && !m.err) { reveal(m, m.text); return; }

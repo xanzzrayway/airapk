@@ -60,6 +60,9 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_main);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9);
         drawer = findViewById(R.id.drawer);
         topTitle = findViewById(R.id.topTitle);
         btnCredits = findViewById(R.id.btnCredits);
@@ -75,7 +78,41 @@ public class MainActivity extends AppCompatActivity {
         pName = findViewById(R.id.pName);
 
         findViewById(R.id.btnMenu).setOnClickListener(v -> drawer.openDrawer(Gravity.START));
-        chat = new ChatAdapter();
+        chat = new ChatAdapter(new ChatAdapter.Actions() {
+            @Override
+            public void suggest(String t) {
+                sendText(t);
+            }
+
+            @Override
+            public void regen(Msg ai) {
+                Project p = curProject();
+                if (p == null || streaming) return;
+                int i = p.msgs.indexOf(ai);
+                if (i < 1) return;
+                redoAt(p, i - 1);
+            }
+
+            @Override
+            public void redo(Msg u) {
+                Project p = curProject();
+                if (p == null || streaming) return;
+                redoAt(p, p.msgs.indexOf(u));
+            }
+
+            @Override
+            public void edit(Msg u) {
+                Project p = curProject();
+                if (p == null || streaming) return;
+                int i = p.msgs.indexOf(u);
+                if (i < 0) return;
+                String t = u.text;
+                truncateFrom(p, i);
+                etMsg.setText(t);
+                etMsg.setSelection(t.length());
+                etMsg.requestFocus();
+            }
+        });
         LinearLayoutManager lm = new LinearLayoutManager(this);
         list.setLayoutManager(lm);
         list.setAdapter(chat);
@@ -262,13 +299,14 @@ public class MainActivity extends AppCompatActivity {
         final Project p = projects.get(i);
         chat.set(p.msgs);
         if (!p.loaded) {
-            Bg.run(() -> Api.list("messages?select=role,content,mode,err&project_id=eq." + p.id + "&order=id.asc&limit=500"), arr -> {
+            Bg.run(() -> Api.list("messages?select=id,role,content,mode,err&project_id=eq." + p.id + "&order=id.asc&limit=500"), arr -> {
                 p.msgs.clear();
                 for (int k = 0; k < arr.length(); k++) {
                     JSONObject o = arr.optJSONObject(k);
                     if (o == null) continue;
                     Msg m = new Msg(o.optString("role"), o.optString("content"), o.isNull("mode") ? null : o.optString("mode", null));
                     m.err = o.optBoolean("err", false);
+                    m.id = o.optLong("id", 0);
                     p.msgs.add(m);
                 }
                 p.loaded = true;
@@ -463,16 +501,44 @@ public class MainActivity extends AppCompatActivity {
             o.put("content", m.text);
             o.put("mode", m.mode == null ? JSONObject.NULL : m.mode);
             o.put("err", m.err);
-            Api.req("POST", "messages", o.toString(), "return=minimal");
+            String r = Api.req("POST", "messages?select=id", o.toString(), "return=representation");
+            try {
+                m.id = new JSONArray(r).getJSONObject(0).optLong("id", 0);
+            } catch (Exception ignored) { }
             return true;
         }, ok -> { }, null);
     }
 
+    private void redoAt(Project p, int userIdx) {
+        if (userIdx < 0 || userIdx >= p.msgs.size()) return;
+        String t = p.msgs.get(userIdx).text;
+        truncateFrom(p, userIdx);
+        sendText(t);
+    }
+
+    /** Hapus pesan mulai dari idx, termasuk di server. */
+    private void truncateFrom(final Project p, int idx) {
+        if (idx < 0 || idx >= p.msgs.size()) return;
+        long first = 0;
+        for (int k = idx; k < p.msgs.size() && first == 0; k++) first = p.msgs.get(k).id;
+        final long fid = first;
+        while (p.msgs.size() > idx) p.msgs.remove(p.msgs.size() - 1);
+        chat.set(p.msgs);
+        if (fid > 0) Bg.run(() -> {
+            Api.req("DELETE", "messages?project_id=eq." + p.id + "&id=gte." + fid, null, null);
+            return true;
+        }, ok -> { }, null);
+        updateView();
+    }
+
     private void send() {
+        sendText(etMsg.getText().toString().trim());
+    }
+
+    private void sendText(final String t) {
         if (streaming) return;
         final Project p = curProject();
         if (p == null || p.mode == null) return;
-        final String t = etMsg.getText().toString().trim();
         if (t.isEmpty()) return;
         if (Api.profile.optLong("credits", 0) <= 0) {
             Ui.toast(this, "Kredit habis. Tunggu kredit harian atau ganti plan.");
@@ -491,6 +557,7 @@ public class MainActivity extends AppCompatActivity {
         chat.notifyItemRangeInserted(p.msgs.size() - 2, 2);
         scrollEnd();
         streaming = true;
+        KeepAlive.start(this);
         btnAct.setEnabled(false);
 
         final JSONArray arr = new JSONArray();
@@ -568,6 +635,8 @@ public class MainActivity extends AppCompatActivity {
                     a.thought = thBuf.toString();
                 }
                 streaming = false;
+                KeepAlive.stop(MainActivity.this);
+                if (err == null && !finalText.isEmpty() && App.started == 0) notifyDone(p, finalText);
                 btnAct.setEnabled(true);
                 int idx = p.msgs.indexOf(a);
                 if (idx >= 0) chat.notifyItemChanged(idx);
@@ -576,6 +645,19 @@ public class MainActivity extends AppCompatActivity {
                 if (err instanceof ApiEx && ((ApiEx) err).code == 401) handleErr(err);
             });
         });
+    }
+
+    private void notifyDone(Project p, String raw) {
+        boolean chatMode = "chat".equals(p.key());
+        String plain = chatMode ? raw : Fmt.plain(Fmt.parse(raw).hasil);
+        plain = plain.replaceAll("\\s+", " ").trim();
+        String small = plain.length() > 110 ? plain.substring(0, 110) + "\u2026" : plain;
+        if (!chatMode) {
+            Fmt.Code c = Fmt.best(Fmt.parse(raw).hasil);
+            if (!c.body.isEmpty()) small = "Selesai: " + Fmt.artTitle(p.key(), c);
+        }
+        String big = plain.length() > 400 ? plain.substring(0, 400) + "\u2026" : plain;
+        Notifier.done(this, chatMode ? p.name + " membalas" : p.name + " selesai", small, big);
     }
 
     @Override
