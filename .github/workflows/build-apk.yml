@@ -29,6 +29,12 @@ jobs:
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk AirLva.apk
 
+      # APK juga muncul di halaman run (tab Artifacts)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AirLva
+          path: AirLva.apk
+
       # Rilis otomatis: file .apk langsung (bukan zip), link tetap untuk web dan aplikasi
       - uses: softprops/action-gh-release@v2
         with:
