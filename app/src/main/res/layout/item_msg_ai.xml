@@ -9,13 +9,26 @@
     android:paddingEnd="4dp"
     android:paddingBottom="8dp">
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
+    <TextView
         android:id="@+id/loader"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:indeterminate="true"
-        android:visibility="gone"
-        app:indicatorSize="24dp" />
+        android:paddingTop="2dp"
+        android:paddingBottom="10dp"
+        android:text="Memikirkan..."
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/thinkBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:lineSpacingExtra="2dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/taskCard"

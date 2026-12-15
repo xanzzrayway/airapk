@@ -32,6 +32,8 @@ final class Api {
 
     interface StreamCb {
         void text(String t);
+        void thought(String t);
+
         void meta(JSONObject m);
     }
 
@@ -308,8 +310,11 @@ final class Api {
                 JSONArray parts = content.optJSONArray("parts");
                 if (parts == null) continue;
                 for (int i = 0; i < parts.length(); i++) {
-                    String t = parts.getJSONObject(i).optString("text", "");
-                    if (!t.isEmpty()) cb.text(t);
+                    JSONObject part = parts.getJSONObject(i);
+                    String t = part.optString("text", "");
+                    if (t.isEmpty()) continue;
+                    if (part.optBoolean("thought", false)) cb.thought(t);
+                    else cb.text(t);
                 }
             } catch (Exception ignored) { }
         }

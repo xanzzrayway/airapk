@@ -24,6 +24,11 @@ final class Project {
 final class Msg {
     String role, text, mode; // role: "u" | "a"; mode: website|chat|code
     boolean err, live, anim;
+    String thought = ""; // ringkasan pikiran asli dari model
+    long thinkMs; // lama berpikir asli
+    boolean open;
+    long t0; // waktu pesan dikirim
+    int think; // detik "memikirkan"
     float shown; // jumlah huruf yang sudah muncul
 
     Msg(String role, String text, String mode) {

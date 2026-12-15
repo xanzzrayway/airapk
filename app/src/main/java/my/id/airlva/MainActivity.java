@@ -486,6 +486,7 @@ public class MainActivity extends AppCompatActivity {
         final Msg a = new Msg("a", "", key);
         a.live = true;
         a.anim = true;
+        a.t0 = System.currentTimeMillis();
         p.msgs.add(a);
         chat.notifyItemRangeInserted(p.msgs.size() - 2, 2);
         scrollEnd();
@@ -505,12 +506,29 @@ public class MainActivity extends AppCompatActivity {
 
         final StringBuilder buf = new StringBuilder();
         final long[] last = {0};
+        final StringBuilder thBuf = new StringBuilder();
+        final long[] lastTh = {0};
         Bg.EX.execute(() -> {
             Exception fail = null;
             try {
                 Api.chat(key, arr, new Api.StreamCb() {
                     @Override
+                    public void thought(String s) {
+                        thBuf.append(s);
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastTh[0] > 120) {
+                            lastTh[0] = now;
+                            final String snap = thBuf.toString();
+                            Bg.UI.post(() -> {
+                                a.thought = snap;
+                                chat.notifyItemChanged(p.msgs.indexOf(a));
+                            });
+                        }
+                    }
+
+                    @Override
                     public void text(String s) {
+                        if (a.thinkMs == 0) a.thinkMs = Math.max(1, System.currentTimeMillis() - a.t0);
                         buf.append(s);
                         long now = SystemClock.uptimeMillis();
                         if (now - last[0] > 70) {
@@ -547,6 +565,7 @@ public class MainActivity extends AppCompatActivity {
                     a.text = err.getMessage() == null ? "Gagal terhubung ke server." : err.getMessage();
                 } else {
                     a.text = finalText;
+                    a.thought = thBuf.toString();
                 }
                 streaming = false;
                 btnAct.setEnabled(true);
