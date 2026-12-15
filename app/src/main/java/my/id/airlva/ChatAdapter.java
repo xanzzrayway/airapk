@@ -194,7 +194,7 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // kotak "Tugas": baris Berpikir dan baris tugas
             final String th = m.thought == null ? "" : m.thought.trim();
             final boolean chat = "chat".equals(m.mode) || m.err;
-            Fmt.Parsed pr = chat ? null : Fmt.parse(m.text);
+            Fmt.Parsed pr = m.err ? null : Fmt.parse(m.text);
             final int n = pr == null ? 0 : pr.tasks.size();
             final boolean showThink = !m.err && (!th.isEmpty() || m.think > 0);
             rowThink.setVisibility(showThink ? View.VISIBLE : View.GONE);
@@ -225,7 +225,7 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             sugg.removeAllViews();
             sugg.setVisibility(View.GONE);
             if (ended) {
-                final String copy = chat ? m.text : Fmt.plain(pr.hasil);
+                final String copy = chat ? pr.hasil.replaceAll("\\s+$", "") : Fmt.plain(pr.hasil);
                 actRow.findViewById(R.id.aCopy).setOnClickListener(v -> {
                     ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("jawaban", copy));
@@ -247,9 +247,10 @@ final class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 }
             }
             if (chat) {
-                if (m.anim && !m.err) { reveal(m, m.text); return; }
-                body.setText(m.text);
-                body.setVisibility(m.text.isEmpty() ? View.GONE : View.VISIBLE);
+                final String ct = pr == null ? m.text : pr.hasil.replaceAll("\\s+$", "");
+                if (m.anim && !m.err) { reveal(m, ct); return; }
+                body.setText(ct);
+                body.setVisibility(ct.isEmpty() ? View.GONE : View.VISIBLE);
                 return;
             }
             String plain = Fmt.plain(pr.hasil);

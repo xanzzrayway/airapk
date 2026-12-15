@@ -649,7 +649,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void notifyDone(Project p, String raw) {
         boolean chatMode = "chat".equals(p.key());
-        String plain = chatMode ? raw : Fmt.plain(Fmt.parse(raw).hasil);
+        Fmt.Parsed pz = Fmt.parse(raw);
+        String plain = chatMode ? pz.hasil : Fmt.plain(pz.hasil);
         plain = plain.replaceAll("\\s+", " ").trim();
         String small = plain.length() > 110 ? plain.substring(0, 110) + "\u2026" : plain;
         if (!chatMode) {
@@ -657,6 +658,7 @@ public class MainActivity extends AppCompatActivity {
             if (!c.body.isEmpty()) small = "Selesai: " + Fmt.artTitle(p.key(), c);
         }
         String big = plain.length() > 400 ? plain.substring(0, 400) + "\u2026" : plain;
+        if (!pz.saran.isEmpty()) big += "\n\nSaran: " + android.text.TextUtils.join(" \u00B7 ", pz.saran);
         Notifier.done(this, chatMode ? p.name + " membalas" : p.name + " selesai", small, big);
     }
 
