@@ -1,5 +1,6 @@
 package my.id.airlva;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -71,6 +72,28 @@ public class GlobalActivity extends AppCompatActivity {
         menu.setIcon(getDrawable(R.drawable.ic_back));
         menu.setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.topTitle)).setText("Chat Global");
+        findViewById(R.id.pClose).setOnClickListener(v -> closePlayer());
+        findViewById(R.id.pBtn).setOnClickListener(v -> {
+            if (player == null) return;
+            if (player.isPlaying()) {
+                player.pause();
+                ((MaterialButton) v).setIcon(getDrawable(R.drawable.ic_play));
+            } else {
+                if (player.getCurrentPosition() >= player.getDuration() - 50) player.seekTo(0);
+                player.start();
+                ((MaterialButton) v).setIcon(getDrawable(R.drawable.ic_pause));
+                Bg.UI.post(pTick);
+            }
+        });
+        findViewById(R.id.pWave).setOnTouchListener((v, e) -> {
+            if (player != null && e.getAction() != android.view.MotionEvent.ACTION_CANCEL) {
+                float f = Math.max(0f, Math.min(1f, e.getX() / Math.max(1, v.getWidth())));
+                player.seekTo((int) (f * player.getDuration()));
+                ((WaveView) v).setProgress(f);
+                Bg.UI.post(pTick);
+            }
+            return true;
+        });
         ((TextView) findViewById(R.id.btnCredits)).setText(Fmt.num(Api.profile.optLong("credits", 0)));
         ((TextView) findViewById(R.id.btnModel)).setText("Global");
         findViewById(R.id.btnPlus).setOnClickListener(v -> {
@@ -112,7 +135,7 @@ public class GlobalActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        Bg.UI.postDelayed(tick, 3000);
+        Bg.UI.post(tick);
     }
 
     @Override
@@ -127,6 +150,7 @@ public class GlobalActivity extends AppCompatActivity {
         public void run() {
             if (!resumed) return;
             poll();
+            Presence.ping(n -> ((TextView) findViewById(R.id.online)).setText(n + " online"));
             Bg.UI.postDelayed(this, 3000);
         }
     };
@@ -279,9 +303,32 @@ public class GlobalActivity extends AppCompatActivity {
     private MediaRecorder rec;
     private MediaPlayer player;
     private File recFile;
-    private long recStart;
-    private AlertDialog recDialog;
+    private long recStart, playingId;
+    private BottomSheetDialog recSheet;
+    private WaveView recWave;
+    private TextView recTimer;
+    private View recDot;
+    private android.animation.ObjectAnimator dotPulse;
     private final Runnable recLimit = () -> stopRecord(true);
+
+    private static String mmss(long ms) {
+        long s = Math.max(0, ms / 1000);
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
+    }
+
+    private final Runnable recTick = new Runnable() {
+        @Override
+        public void run() {
+            if (rec == null) return;
+            int amp = 0;
+            try {
+                amp = rec.getMaxAmplitude();
+            } catch (Exception ignored) { }
+            recWave.pushLevel((float) Math.min(1.0, Math.sqrt(amp / 14000.0)));
+            recTimer.setText(mmss(System.currentTimeMillis() - recStart));
+            Bg.UI.postDelayed(this, 80);
+        }
+    };
 
     private void record() {
         if (rec != null || sending) return;
@@ -301,25 +348,42 @@ public class GlobalActivity extends AppCompatActivity {
             rec.prepare();
             rec.start();
         } catch (Exception e) {
-            rec.release();
+            if (rec != null) rec.release();
             rec = null;
             Ui.toast(this, "Gagal merekam");
             return;
         }
         recStart = System.currentTimeMillis();
-        recDialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("Merekam... (maks. 60 detik)")
-                .setCancelable(false)
-                .setPositiveButton("Kirim", (d, w) -> stopRecord(true))
-                .setNegativeButton("Batal", (d, w) -> stopRecord(false))
-                .show();
+        recSheet = new BottomSheetDialog(this);
+        View v = getLayoutInflater().inflate(R.layout.sheet_rec, null, false);
+        recWave = v.findViewById(R.id.recWave);
+        recTimer = v.findViewById(R.id.recTimer);
+        recDot = v.findViewById(R.id.recDot);
+        v.findViewById(R.id.recCancel).setOnClickListener(x -> stopRecord(false));
+        v.findViewById(R.id.recSend).setOnClickListener(x -> stopRecord(true));
+        recSheet.setContentView(v);
+        recSheet.setCancelable(false);
+        recSheet.setOnShowListener(d -> {
+            View sh = recSheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sh != null) com.google.android.material.bottomsheet.BottomSheetBehavior.from(sh)
+                    .setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        });
+        recSheet.show();
+        dotPulse = android.animation.ObjectAnimator.ofFloat(recDot, "alpha", 1f, 0.25f);
+        dotPulse.setDuration(700);
+        dotPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        dotPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        dotPulse.start();
+        Bg.UI.post(recTick);
         Bg.UI.postDelayed(recLimit, 60000);
     }
 
     private void stopRecord(boolean send) {
         if (rec == null) return;
         Bg.UI.removeCallbacks(recLimit);
-        recDialog.dismiss();
+        Bg.UI.removeCallbacks(recTick);
+        if (dotPulse != null) dotPulse.cancel();
+        if (recSheet != null) recSheet.dismiss();
         try {
             rec.stop();
         } catch (Exception e) {
@@ -336,12 +400,48 @@ public class GlobalActivity extends AppCompatActivity {
             JSONObject p = new JSONObject();
             p.put("a", "data:audio/mp4;base64," + Base64.encodeToString(data, Base64.NO_WRAP));
             p.put("d", secs);
-            return post("voice", "Pesan suara", String.format(Locale.US, "%d:%02d", secs / 60, secs % 60), p, rid);
+            return post("voice", "Pesan suara", mmss(secs * 1000L), p, rid);
         }, this::sent, e -> failed("Gagal mengirim suara"));
     }
 
+    // ---------- pemutar ----------
+    private final Runnable pTick = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null) return;
+            try {
+                int dur = Math.max(1, player.getDuration());
+                int pos = player.getCurrentPosition();
+                ((WaveView) findViewById(R.id.pWave)).setProgress(pos / (float) dur);
+                ((TextView) findViewById(R.id.pTime)).setText(mmss(pos) + " / " + mmss(dur));
+                if (player.isPlaying()) Bg.UI.postDelayed(this, 80);
+            } catch (Exception ignored) { }
+        }
+    };
+
+    private void closePlayer() {
+        Bg.UI.removeCallbacks(pTick);
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        playingId = 0;
+        findViewById(R.id.playerBar).setVisibility(View.GONE);
+    }
+
     private void play(final long id) {
-        Ui.toast(this, "Memutar...");
+        if (player != null && playingId == id) { // ketuk lagi = putar atau jeda
+            findViewById(R.id.pBtn).performClick();
+            return;
+        }
+        String who = "Pesan suara";
+        for (JSONObject o : items) if (o.optLong("id") == id) who = o.optString("name", "Pengguna");
+        closePlayer();
+        final String name = who;
+        final MaterialButton btn = findViewById(R.id.pBtn);
+        ((TextView) findViewById(R.id.pName)).setText("Memuat... " + name);
+        btn.setIcon(getDrawable(R.drawable.ic_play));
+        findViewById(R.id.playerBar).setVisibility(View.VISIBLE);
         Bg.run(() -> {
             String a = Api.list("global_messages?select=payload&id=eq." + id).getJSONObject(0).getJSONObject("payload").getString("a");
             File f = new File(getCacheDir(), "play_" + id);
@@ -349,24 +449,36 @@ public class GlobalActivity extends AppCompatActivity {
             return f;
         }, f -> {
             try {
-                if (player != null) player.release();
                 player = new MediaPlayer();
                 player.setDataSource(f.getAbsolutePath());
                 player.prepare();
+                playingId = id;
+                WaveView wave = findViewById(R.id.pWave);
+                wave.setSeed(id);
+                wave.setProgress(0);
+                ((TextView) findViewById(R.id.pName)).setText(name);
+                btn.setIcon(getDrawable(R.drawable.ic_pause));
+                player.setOnCompletionListener(mp -> {
+                    btn.setIcon(getDrawable(R.drawable.ic_play));
+                    wave.setProgress(1f);
+                    Bg.UI.removeCallbacks(pTick);
+                });
                 player.start();
+                Bg.UI.post(pTick);
             } catch (Exception e) {
+                closePlayer();
                 Ui.toast(this, "Gagal memutar");
             }
-        }, e -> Ui.toast(this, "Gagal memutar"));
+        }, e -> {
+            closePlayer();
+            Ui.toast(this, "Gagal memutar");
+        });
     }
 
     @Override
     protected void onStop() {
         stopRecord(false);
-        if (player != null) {
-            player.release();
-            player = null;
-        }
+        closePlayer();
         super.onStop();
     }
 

@@ -50,6 +50,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <service android:name=".GlobalWatch" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".KeepAlive" android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

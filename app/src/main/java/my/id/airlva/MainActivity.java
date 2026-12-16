@@ -202,6 +202,7 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Keluar", (dlg, w) -> {
                     d.dismiss();
+                    GlobalWatch.stop(this);
                     Api.logout();
                     Intent i = new Intent(this, LoginActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -209,6 +210,9 @@ public class MainActivity extends AppCompatActivity {
                     finish();
                 })
                 .show());
+        com.google.android.material.materialswitch.MaterialSwitch sw = v.findViewById(R.id.swNotif);
+        sw.setChecked(GlobalWatch.enabled(this));
+        sw.setOnCheckedChangeListener((b, on) -> GlobalWatch.set(this, on));
         v.findViewById(R.id.btnRedeem).setOnClickListener(x -> {
             d.dismiss();
             redeemCode();
@@ -667,10 +671,31 @@ public class MainActivity extends AppCompatActivity {
         Notifier.done(this, chatMode ? p.name + " membalas" : p.name + " selesai", small, big);
     }
 
+    private final Runnable pingLoop = new Runnable() {
+        @Override
+        public void run() {
+            Presence.ping(null);
+            Bg.UI.postDelayed(this, 15000);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Bg.UI.post(pingLoop);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Bg.UI.removeCallbacks(pingLoop);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
         Updater.check(this);
+        GlobalWatch.start(this);
     }
 
     @Override
