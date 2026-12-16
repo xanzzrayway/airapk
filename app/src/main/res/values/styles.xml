@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Tombol bertumpuk: atas = sudut atas melengkung besar, tengah = semua sudut kecil, bawah = sudut bawah melengkung besar -->
+    <style name="Theme.AirLva.Full" parent="Theme.AirLva">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowAnimationStyle">@style/Anim.SlideUp</item>
+    </style>
+
+    <style name="Anim.SlideUp" parent="">
+        <item name="android:windowEnterAnimation">@anim/slide_up</item>
+        <item name="android:windowExitAnimation">@anim/slide_down</item>
+    </style>
+
     <style name="Shape.Group.Top" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">28dp</item>

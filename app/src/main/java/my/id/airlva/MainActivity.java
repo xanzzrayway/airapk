@@ -172,8 +172,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showProfile() {
-        final BottomSheetDialog d = new BottomSheetDialog(this);
+        final android.app.Dialog d = new android.app.Dialog(this, R.style.Theme_AirLva_Full);
         View v = LayoutInflater.from(this).inflate(R.layout.sheet_profile, null, false);
+        v.findViewById(R.id.btnClose).setOnClickListener(x -> d.dismiss());
         ((TextView) v.findViewById(R.id.avatar)).setText(Fmt.initial(Api.name));
         ((TextView) v.findViewById(R.id.name)).setText(Api.name);
         ((TextView) v.findViewById(R.id.email)).setText(Api.email);
@@ -203,15 +204,14 @@ public class MainActivity extends AppCompatActivity {
             startActivity(i);
             finish();
         });
-        MaterialButton redeem = new MaterialButton(this);
-        redeem.setText("Redeem kode");
-        redeem.setOnClickListener(x -> {
+        v.findViewById(R.id.btnRedeem).setOnClickListener(x -> {
             d.dismiss();
             redeemCode();
         });
-        ((android.view.ViewGroup) v).addView(redeem, ((android.view.ViewGroup) v).indexOfChild(v.findViewById(R.id.btnPlan)));
         d.setContentView(v);
         d.show();
+        if (d.getWindow() != null)
+            d.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     private void redeemCode() {
