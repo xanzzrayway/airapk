@@ -196,14 +196,19 @@ public class MainActivity extends AppCompatActivity {
             d.dismiss();
             changePlan();
         });
-        v.findViewById(R.id.btnLogout).setOnClickListener(x -> {
-            d.dismiss();
-            Api.logout();
-            Intent i = new Intent(this, LoginActivity.class);
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(i);
-            finish();
-        });
+        v.findViewById(R.id.btnLogout).setOnClickListener(x -> new MaterialAlertDialogBuilder(this)
+                .setTitle("Keluar dari akun?")
+                .setMessage("Kamu harus masuk lagi untuk memakai AirLva.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Keluar", (dlg, w) -> {
+                    d.dismiss();
+                    Api.logout();
+                    Intent i = new Intent(this, LoginActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(i);
+                    finish();
+                })
+                .show());
         v.findViewById(R.id.btnRedeem).setOnClickListener(x -> {
             d.dismiss();
             redeemCode();
