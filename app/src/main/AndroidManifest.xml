@@ -38,6 +38,7 @@
         <activity android:name=".PlanActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".GlobalActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AdminActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".KodeActivity" android:exported="false" />
         <activity android:name=".ArtifactActivity" android:exported="false" />
         <provider

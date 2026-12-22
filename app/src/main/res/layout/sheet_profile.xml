@@ -225,6 +225,18 @@
             app:icon="@drawable/ic_bolt"
             app:shapeAppearanceOverlay="@style/Shape.Group.Middle" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAdmin"
+            style="@style/Widget.Material3.Button.TonalButton.Icon"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="2dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Panel Admin"
+            android:visibility="gone"
+            app:icon="@drawable/ic_check"
+            app:shapeAppearanceOverlay="@style/Shape.Group.Middle" />
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
             style="@style/Widget.Material3.Button.TonalButton.Icon"
             android:layout_width="match_parent"

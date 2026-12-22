@@ -137,6 +137,31 @@ final class Api {
         c.disconnect();
     }
 
+    /** Benar hanya kalau database sendiri yang bilang akun ini admin (kolom is_admin di profiles). */
+    static boolean isAdmin() throws Exception {
+        if (uid == null || uid.isEmpty()) return false;
+        JSONArray a = list("profiles?select=is_admin&id=eq." + uid);
+        return a.length() > 0 && a.getJSONObject(0).optBoolean("is_admin", false);
+    }
+
+    /** Jadikan akun ini admin lewat Cloudflare: kunci setup dicocokkan di server (/api/admin-claim). */
+    static void claimAdmin(String key) throws Exception {
+        ensureToken();
+        HttpURLConnection c = (HttpURLConnection) new URL(SITE + "/api/admin-claim").openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Authorization", "Bearer " + access);
+        c.setRequestProperty("Content-Type", "application/json");
+        try (OutputStream o = c.getOutputStream()) {
+            o.write(new JSONObject().put("key", key).toString().getBytes("UTF-8"));
+        }
+        int code = c.getResponseCode();
+        if (code >= 400) throw new ApiEx(code, errMsg(read(c.getErrorStream()), code));
+        c.disconnect();
+    }
+
     static void config() throws Exception {
         if (!sbUrl.isEmpty() && !anon.isEmpty()) return;
         JSONObject j = new JSONObject(http("GET", SITE + "/api/config", null));

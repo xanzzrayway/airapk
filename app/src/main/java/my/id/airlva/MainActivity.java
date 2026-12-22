@@ -213,6 +213,40 @@ public class MainActivity extends AppCompatActivity {
         com.google.android.material.materialswitch.MaterialSwitch sw = v.findViewById(R.id.swNotif);
         sw.setChecked(GlobalWatch.enabled(this));
         sw.setOnCheckedChangeListener((b, on) -> GlobalWatch.set(this, on));
+        // Menu admin: tampil hanya kalau database bilang akun ini admin. Gagal cek = tetap tersembunyi.
+        final View btnAdmin = v.findViewById(R.id.btnAdmin);
+        btnAdmin.setOnClickListener(x -> {
+            d.dismiss();
+            startActivity(new Intent(this, AdminActivity.class));
+        });
+        Bg.run(() -> Api.isAdmin(), ok -> {
+            if (ok && d.isShowing()) btnAdmin.setVisibility(View.VISIBLE);
+        }, e -> { });
+        // Tekan lama avatar: masukkan kunci setup dari Cloudflare untuk jadi admin
+        v.findViewById(R.id.avatar).setOnLongClickListener(x -> {
+            final EditText key = new EditText(this);
+            key.setHint("Kunci setup");
+            key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Verifikasi admin")
+                    .setView(key)
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Verifikasi", (dlg, w) -> {
+                        final String k = key.getText().toString();
+                        if (k.isEmpty()) return;
+                        Bg.run(() -> {
+                            Api.claimAdmin(k);
+                            return Api.isAdmin();
+                        }, ok -> {
+                            if (ok) {
+                                Ui.toast(this, "Kamu sekarang admin");
+                                if (d.isShowing()) btnAdmin.setVisibility(View.VISIBLE);
+                            } else Ui.toast(this, "Verifikasi gagal");
+                        }, e -> Ui.toast(this, e.getMessage() == null ? "Verifikasi gagal" : e.getMessage()));
+                    })
+                    .show();
+            return true;
+        });
         v.findViewById(R.id.btnRedeem).setOnClickListener(x -> {
             d.dismiss();
             redeemCode();
