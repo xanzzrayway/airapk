@@ -458,6 +458,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String[][] MODELS = {
             {"Buat Website", "gemini-3.5-flash", "Messo 1"},
             {"Buat Website", "gemini-4-hydrogen", "Messo 2"},
+            {"Buat Website", "gemini-4-argon", "Messo 3"},
             {"Chat Santai", "gemini-3.5-flash-lite", "Jopplite"},
             {"Buat kode", "gemini-3.8-flash", "Nexys"},
     };
@@ -467,7 +468,10 @@ public class MainActivity extends AppCompatActivity {
         String t = "Pilih model";
         if (p != null && p.mode != null) {
             for (String[] m : MODELS) if (m[0].equals(p.mode)) { t = m[2]; break; }
-            if ("website".equals(p.key())) t = Api.webModel.endsWith("hydrogen") ? "Messo 2" : "Messo 1";
+            if ("website".equals(p.key())) {
+                t = "Messo 1";
+                for (String[] m : MODELS) if (m[1].equals(Api.webModel)) t = m[2];
+            }
         }
         btnModel.setText(t + " \u203A");
     }
