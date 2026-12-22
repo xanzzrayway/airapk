@@ -209,8 +209,6 @@ public class AdminActivity extends AppCompatActivity {
             top.setPadding(dp(12), dp(8), dp(16), dp(4));
             MaterialButton close = new MaterialButton(this, null, com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
             close.setIconResource(R.drawable.ic_back);
-            close.setInsetLeft(0);
-            close.setInsetRight(0);
             close.setOnClickListener(x -> dlg.dismiss());
             top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
             TextView tt = text(it.optString("title"), 18, true);
